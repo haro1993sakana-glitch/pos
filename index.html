@@ -454,7 +454,13 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 .chat .bub.ai{background:#fff;border:1px solid var(--line)}
 .chips-x{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -12px 8px;padding:0 12px}
 .chips-x .chip{flex:none;height:32px;font-size:12.5px;padding:0 12px}
-#chatIn textarea{min-height:44px;background:#fff}
+#chatIn textarea{min-height:44px;background:#fff;resize:none}
+#chatIn>div{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+#chatIn .row{margin-top:0!important;gap:6px!important}
+#chatIn .row .btn{height:44px}
+#chatIn .row .btn.primary{flex:none!important;padding:0 16px}
+#chatIn>div>.muted{grid-column:1/-1;min-height:0!important;margin-top:0!important}
+#chatIn>div>.muted:empty{display:none}
 .mini{display:grid;grid-template-columns:1fr 64px;gap:8px}
 .mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .mt{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:64px;justify-content:center}
@@ -774,7 +780,7 @@ function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
 const TITLES = { home: 'ホーム', lifeg: 'ライフ', learn: '教養', biz: 'ビジネス', log: '記録', hub: 'すべて' };
 // 下のタブ（グループ）→ 上の切り替え
-const GROUPS = { lifeg: ['life', 'ent'], learn: ['mag', 'books'], biz: ['career', 'news', 'companies', 'know', 'post'] };
+const GROUPS = { lifeg: ['life', 'ent'], learn: ['mag', 'books'], biz: ['news', 'companies', 'know', 'post', 'career'] };
 const SEG_LABEL = { life: '暮らし', ent: '趣味', mag: 'マガジン', books: '読書', career: 'キャリア', news: 'ニュース', companies: '企業', know: 'ナレッジ', post: '発信' };
 const groupOf = t => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
 
@@ -1017,8 +1023,8 @@ function renderHub() {
       tile('cal', '今週の予定', () => go('life'))),
     ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど')]),
     ...group('教養', [row('マガジン', () => go('mag'), '通勤5分の読み物とミニテスト'), row('読書', () => go('books'), '/book の要約')]),
-    ...group('ビジネス', [row('キャリア', () => go('career'), '実績ログ・職務経歴書'), row('ニュース', () => go('news')), row('企業', () => go('companies'), '候補・深掘り・壁打ち'),
-      row('ナレッジ', () => go('know'), '企業・人・業界・職種のつながり'), row('発信', () => go('post'), 'note下書き・X投稿案'), row('新規事業メモ', () => openNotionList('ideas', '新規事業メモ'))]),
+    ...group('ビジネス', [row('ニュース', () => go('news')), row('企業', () => go('companies'), '候補・深掘り・壁打ち'),
+      row('ナレッジ', () => go('know'), '企業・人・業界・職種のつながり'), row('発信', () => go('post'), 'note下書き・X投稿案'), row('新規事業メモ', () => openNotionList('ideas', '新規事業メモ')), row('キャリア', () => go('career'), '実績ログ・職務経歴書')]),
     ...group('からだ', [row('記録', () => go('log'), 'カロリー・睡眠・体重'), row('今日の記録を入力', () => openFlow(null, true))]),
     ...group('Notion・アプリ', links.map(l => row(l.label, () => openUrl(l.url), l.group === 'Notion' ? 'Notion' : '', true))),
     ...group('設定', [row('すべて更新', () => { S.fresh = {}; S.homeFresh = false; load(S.tab, true); toast('更新しています'); }),
@@ -1647,7 +1653,7 @@ const CHAT_CHIPS = ['今日どう動けばいい？', 'ジムに行ける時間�
 S.chat = LS.get('chat', []);
 let chatBox = null;
 function renderChat() {
-  if (!chatBox) chatBox = voiceBox({ placeholder: '秘書に相談（例：今日ジム行ける？）', sendLabel: '相談する', rows: 1, onSend: (t, b) => sendChat(t, b) });
+  if (!chatBox) chatBox = voiceBox({ placeholder: '秘書に相談する…', sendLabel: '送る', rows: 1, onSend: (t, b) => sendChat(t, b) });
   if (!$('chatIn').firstChild) $('chatIn').append(chatBox.el);
   const items = S.chat.length ? S.chat.slice(-8).map(chatBubble)
     : [h('div', { class: 'bub ai' }, '予定の空き・やること・最近の睡眠や食事を見て、動き方を提案します。記録だけしたいときは右下の「話す」へ。')];
