@@ -220,6 +220,24 @@ main{max-width:640px;margin:0 auto;padding:8px 14px calc(var(--tab) + var(--safe
 .rd-body .q{border-left:3px solid var(--accent);background:var(--surface);padding:8px 12px;border-radius:0 10px 10px 0;margin:10px 0}
 .rd-body .row{font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rd-body hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.code{white-space:pre-wrap;font-size:12px;background:var(--surface2);border-radius:10px;padding:10px 12px;overflow-x:auto;margin:8px 0}
+.mmd{margin:10px 0;overflow-x:auto}
+.mmd svg{max-width:100%;height:auto}
+.lrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.lrow:first-child{border-top:0;padding-top:2px}
+.lrow .lt{font-weight:700;font-size:15px;line-height:1.45}
+.lrow .chev{color:var(--sub);font-size:20px}
+.ta{resize:vertical;min-height:84px;line-height:1.6;font-size:16px}
+.btn.mic{width:52px;padding:0;flex:none}
+.btn.mic svg{width:22px;height:22px}
+.btn.mic.on{background:var(--warn);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.inbtn{display:flex;align-items:center;gap:10px;padding:12px;text-align:left;cursor:pointer}
+.inbtn .ii{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.inbtn .ii svg{width:21px;height:21px}
+.inbtn b{display:block;font-size:14px}
+.inbtn small{display:block;font-size:11px;color:var(--sub);margin-top:1px}
 .grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:8px auto 2px}
 .sh-head{display:flex;align-items:center;padding:6px 8px 6px 20px}
 .sh-head b{font-size:18px;font-weight:800;flex:1}
@@ -286,6 +304,11 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
       <div class="card wx hidden" id="wx"></div>
       <div class="card hidden" id="doneCard" style="margin:-4px 0 14px"></div>
+      <div class="inputs">
+        <button class="card inbtn" id="voiceBtn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>話して記録</b><small>やること・筋トレ・食事</small></span></button>
+        <label class="card inbtn" for="photoIn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>食事の写真</b><small>撮る・選ぶ</small></span></label>
+        <input type="file" id="photoIn" accept="image/*" hidden>
+      </div>
       <div class="quick" id="quick"></div>
 
       <div class="card">
@@ -300,7 +323,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
         <form class="todo-add" id="todoForm"><input class="inp" id="todoIn" placeholder="例）牛乳を買う" maxlength="80" enterkeyhint="done"><button class="btn primary" type="submit">追加</button></form>
       </div>
 
-      <div class="sec"><h2>今日の予定</h2></div>
+      <div class="sec"><h2>今日の予定</h2><button class="more" id="weekBtn">1週間</button></div>
       <div class="card"><ul class="tl" id="schedule"><li><div class="sk" style="width:70%"></div></li></ul></div>
 
       <div class="sec"><h2>家庭ルール</h2></div>
@@ -344,7 +367,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
 
     <!-- 企業 -->
     <section class="view" data-view="companies">
-      <div class="seg" id="compSeg" style="grid-template-columns:1fr 1fr;margin-top:4px"><button data-m="new" class="on">新着の候補</button><button data-m="done">深掘り済み</button></div>
+      <div class="seg" id="compSeg" style="margin-top:4px"><button data-m="new" class="on">新着の候補</button><button data-m="done">深掘り済み</button><button data-m="idea">壁打ち</button></div>
       <p class="muted" id="compHint" style="margin:6px 4px 12px">「深掘りする」をオンにすると、次の /research で分析されます。</p>
       <div id="companies"></div>
     </section>
@@ -574,6 +597,8 @@ function renderTodos() {
   if (shops.length) kids.push(h('div', { class: 'muted', style: 'font-size:12px;font-weight:800;margin:' + (tasks.length ? '14px' : '2px') + ' 0 2px' }, '買い物（' + shops.length + '）'), ...shops.map(row));
   $('todos').replaceChildren(...(kids.length ? kids : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
 }
+$('weekBtn').onclick = () => openWeek();
+$('voiceBtn').onclick = () => openVoiceLog();
 $('todoForm').onsubmit = async e => {
   e.preventDefault();
   const v = $('todoIn').value.trim(); if (!v) return;
@@ -862,10 +887,13 @@ function renderNews() {
   $('feed').replaceChildren(...(list.length ? list.map(n => newsRow(n)) : [h('div', { class: 'empty' }, empty)]));
 }
 function renderCompanies() {
-  const done = S.compMode === 'done';
-  document.querySelectorAll('#compSeg button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'done') === done));
-  $('compHint').textContent = done ? '分析が終わった企業です。「読む」でアプリの中で読めます。' : '「深掘りする」をオンにすると、次の /research で分析されます。';
-  if (done) {
+  const mode = S.compMode || 'new';
+  document.querySelectorAll('#compSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('compHint').textContent = mode === 'done' ? '分析が終わった企業です。「読む」でアプリの中で読めます。'
+    : mode === 'idea' ? 'アイデアを話すか書いて送ると、Gemini が概要・ターゲット・収益・課題・図解にまとめて Notion「新規事業メモ」に保存します。本業の機密は入れないでください。'
+    : '「深掘りする」をオンにすると、次の /research で分析されます。';
+  if (mode === 'idea') return renderIdeas();
+  if (mode === 'done') {
     if (!S.companiesDone) { $('companies').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:70%' }))); return; }
     $('companies').replaceChildren(...(S.companiesDone.length ? S.companiesDone.map(c => h('div', { class: 'card', style: 'margin-bottom:10px' },
       h('div', { class: 'nm' }, h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, c.name), h('span', { class: 'score' }, (c.score ?? '—') + '点')),
@@ -886,30 +914,216 @@ document.querySelectorAll('#compSeg button').forEach(b => b.onclick = async () =
     try { S.companiesDone = await api('growthDone'); LS.set('c.companiesDone', S.companiesDone); renderCompanies(); }
     catch (e) { if (!S.companiesDone) S.companiesDone = []; renderCompanies(); toast('読み込めませんでした'); }
   }
+  if (S.compMode === 'idea' && !S.ideasFresh) {
+    if (!S.ideas) S.ideas = LS.get('c.ideas', null);
+    renderCompanies();
+    try { S.ideas = await api('notionList', { key: 'ideas' }); S.ideasFresh = true; LS.set('c.ideas', S.ideas); if (S.compMode === 'idea') renderCompanies(); }
+    catch (e) { toast('読み込めませんでした'); }
+  }
 });
 
-/* ───────── 読む（Notionページの本文をアプリで表示） ───────── */
-async function openDoc(c) {
-  $('rdTitle').textContent = c.name; $('rdNotion').onclick = () => openUrl(c.url);
-  $('rdBody').replaceChildren(h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:80%' }), h('div', { class: 'sk', style: 'width:60%' }));
-  $('reader').classList.add('on'); $('rdBody').scrollTop = 0;
-  history.pushState({ reader: 1 }, '');
-  try {
+/* ───────── 新規事業の壁打ち ───────── */
+let ideaBox = null;
+function renderIdeas() {
+  if (!ideaBox) ideaBox = voiceBox({
+    placeholder: '例）共働き家庭向けに、週末の作り置きを代行するサービス。子どもの年齢に合わせて…',
+    sendLabel: 'レポートにする', rows: 5,
+    onSend: async (text, box) => {
+      box.busy(true, 'Gemini がまとめています（30秒ほど）…');
+      try {
+        const r = await api('idea', { text });
+        box.clear(); toast('Notion に保存しました');
+        S.ideasFresh = false; S.ideas = null;
+        openDoc({ id: r.id, name: r.title, url: r.url });
+        api('notionList', { key: 'ideas' }).then(x => { S.ideas = x; S.ideasFresh = true; LS.set('c.ideas', x); if (S.compMode === 'idea') renderCompanies(); }).catch(() => {});
+      } catch (e) { toast(/10文字/.test(e.message) ? e.message : 'まとめられませんでした'); }
+      finally { box.busy(false); }
+    } });
+  const list = S.ideas && S.ideas.items;
+  $('companies').replaceChildren(h('div', { class: 'card' }, ideaBox.el),
+    h('div', { class: 'sec' }, h('h2', null, 'これまでのアイデア')),
+    !S.ideas ? h('div', { class: 'card' }, h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:60%' }))
+      : list.length ? h('div', { class: 'card' }, ...list.map(listRow)) : h('div', { class: 'card empty' }, 'まだありません'));
+}
+
+/* ───────── 重ねて開く画面（読む・一覧・入力。戻るで1枚ずつ閉じる） ───────── */
+const PANELS = [];
+function skel() { return [h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:80%' }), h('div', { class: 'sk', style: 'width:60%' })]; }
+function panelShow() {
+  const top = PANELS[PANELS.length - 1];
+  if (!top) { $('reader').classList.remove('on'); return; }
+  $('rdTitle').textContent = top.title;
+  $('rdNotion').classList.toggle('hidden', !top.url); $('rdNotion').onclick = () => openUrl(top.url);
+  $('rdBody').replaceChildren(...top.nodes); $('rdBody').scrollTop = top.scroll || 0;
+  $('reader').classList.add('on');
+  hydrateMermaid($('rdBody'));
+}
+async function openPanel(title, url, build) {
+  const cur = PANELS[PANELS.length - 1]; if (cur) cur.scroll = $('rdBody').scrollTop;
+  const entry = { title, url, nodes: skel() };
+  PANELS.push(entry); history.pushState({ panel: PANELS.length }, ''); panelShow();
+  try { entry.nodes = await build(); }
+  catch (e) { console.error(e); entry.nodes = [h('div', { class: 'empty' }, url ? '読み込めませんでした。Notion で開いてください' : '読み込めませんでした')]; }
+  if (PANELS[PANELS.length - 1] === entry) panelShow();
+}
+$('rdBack').onclick = () => history.back();
+window.addEventListener('popstate', () => { if (PANELS.length) { PANELS.pop(); panelShow(); } });
+
+/* 本文（Notionページ） */
+function openDoc(c) {
+  return openPanel(c.name, c.url, async () => {
     const blocks = await api('doc', { id: c.id });
-    $('rdBody').replaceChildren(...(blocks.length ? blocks.map(b => {
+    if (!blocks.length) return [h('div', { class: 'empty' }, '本文がありません')];
+    return blocks.map(b => {
       const pad = b.d ? { style: 'margin-left:' + (b.d * 14) + 'px' } : null;
       if (b.t === 'hr') return h('hr');
       if (b.t === 'h1' || b.t === 'h2' || b.t === 'h3') return h(b.t, null, b.x);
       if (b.t === 'li' || b.t === 'ol') return h('div', Object.assign({ class: 'li' }, pad), b.x);
       if (b.t === 'q') return h('div', { class: 'q' }, b.x);
       if (b.t === 'row') return h('div', { class: 'row' }, b.x);
+      if (b.t === 'code' && b.lang === 'mermaid') return h('div', { class: 'mmd', 'data-code': b.x }, h('pre', { class: 'code' }, b.x), h('div', { class: 'muted', style: 'font-size:12px' }, '図を描いています…'));
+      if (b.t === 'code') return h('pre', { class: 'code' }, b.x);
       return h('p', pad, b.x);
-    }) : [h('div', { class: 'empty' }, '本文がありません')]));
-  } catch (e) { $('rdBody').replaceChildren(h('div', { class: 'empty' }, '読み込めませんでした。Notion で開いてください')); }
+    });
+  });
 }
-function closeDoc() { $('reader').classList.remove('on'); }
-$('rdBack').onclick = () => { if (history.state && history.state.reader) history.back(); else closeDoc(); };
-window.addEventListener('popstate', closeDoc);
+
+/* Mermaid の図（使うときだけ読み込む。安全モード strict） */
+let mermaidP = null, mmdN = 0;
+function loadMermaid() {
+  if (!mermaidP) mermaidP = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js';
+    sc.onload = () => {
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict',
+        theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'neutral', flowchart: { htmlLabels: true } });
+      res(window.mermaid);
+    };
+    sc.onerror = () => { mermaidP = null; rej(new Error('mermaid')); };
+    document.head.append(sc);
+  });
+  return mermaidP;
+}
+async function hydrateMermaid(root) {
+  const els = [...root.querySelectorAll('.mmd:not(.done)')];
+  if (!els.length) return;
+  let m; try { m = await loadMermaid(); } catch (e) { els.forEach(el => { const n = el.querySelector('.muted'); if (n) n.textContent = '図を読み込めませんでした（コードのまま表示）'; }); return; }
+  for (const el of els) {
+    el.classList.add('done');
+    try { const { svg } = await m.render('mmd' + (++mmdN), el.dataset.code); el.innerHTML = svg; }
+    catch (e) { const n = el.querySelector('.muted'); if (n) n.textContent = '図にできませんでした（コードのまま表示）'; }
+  }
+}
+
+/* Notion の一覧 */
+function listRow(it) {
+  return h('button', { class: 'lrow', onclick: () => openDoc({ id: it.id, name: it.title, url: it.url }) },
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'lt' }, it.title),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, [it.date ? md(it.date) : '', ...(it.tags || [])].filter(Boolean).join(' · '))),
+    h('span', { class: 'chev' }, '›'));
+}
+function openNotionList(key, label) {
+  return openPanel(label, null, async () => {
+    const r = await api('notionList', { key });
+    if (r.needConnect) return [h('div', { class: 'card' }, h('div', { class: 'empty', style: 'line-height:1.7' },
+      'まだつながっていません。Notion でこのDBを開き、右上の「…」→「接続」→「personal-os-gas」を追加すると見られます。'))];
+    return r.items.length ? [h('div', { class: 'card' }, ...r.items.map(listRow))] : [h('div', { class: 'empty' }, 'まだありません')];
+  });
+}
+
+/* 1週間の予定 */
+function openWeek() {
+  return openPanel('1週間の予定', null, async () => {
+    const w = await api('week');
+    return w.map(d => h('div', { class: 'card', style: 'margin-bottom:10px' },
+      h('div', { style: 'font-weight:800;margin-bottom:6px' }, d.md + (d.label ? '　' + d.label : '')),
+      d.events.length ? h('ul', { class: 'tl' }, ...d.events.map(ev => h('li', null,
+        h('div', { class: 't' }, ev.allDay ? '終日' : ev.start, ev.allDay ? null : h('small', null, ev.end)), h('div', null, ev.title))))
+        : h('div', { class: 'empty' }, '予定なし')));
+  });
+}
+
+/* ───────── 音声入力（ブラウザ標準の Web Speech API。無料） ───────── */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function voiceBox(o) {
+  const ta = h('textarea', { class: 'inp ta', rows: o.rows || 3, placeholder: o.placeholder || '' });
+  const status = h('div', { class: 'muted', style: 'font-size:12px;min-height:18px;margin-top:6px' });
+  let rec = null, base = '';
+  const mic = h('button', { class: 'btn mic', type: 'button', 'aria-label': '話して入力', onclick: () => {
+    if (!SR) { ta.focus(); status.textContent = 'この画面では音声認識が使えません。キーボードのマイクで話して入力してください'; return; }
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'ja-JP'; rec.interimResults = true; rec.continuous = true;
+    base = ta.value ? ta.value.replace(/\s*$/, '') + '\n' : '';
+    rec.onresult = e => {
+      let fin = '', mid = '';
+      for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (mid += e.results[i][0].transcript));
+      ta.value = base + fin + mid;
+    };
+    rec.onerror = e => { status.textContent = e.error === 'not-allowed' ? 'マイクが許可されていません（設定でこのアプリのマイクを許可）' : '聞き取れませんでした。もう一度どうぞ'; };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); if (!status.textContent.startsWith('マイク')) status.textContent = ''; };
+    rec.start(); mic.classList.add('on'); status.textContent = '聞いています…（もう一度押すと止まります）';
+  } });
+  mic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const send = h('button', { class: 'btn primary', type: 'button', style: 'flex:1', onclick: () => {
+    if (rec) rec.stop();
+    const v = ta.value.trim(); if (!v) { status.textContent = '話すか書いてから送ってください'; return; }
+    o.onSend(v, api_);
+  } }, o.sendLabel || '送る');
+  const el = h('div', null, ta, h('div', { class: 'row', style: 'margin-top:8px;gap:8px' }, mic, send), status);
+  const api_ = {
+    el,
+    busy(on, msg) { send.disabled = on; mic.disabled = on; send.style.opacity = on ? .6 : 1; status.textContent = on ? (msg || '送っています…') : ''; },
+    clear() { ta.value = ''; },
+  };
+  return api_;
+}
+
+/* 話して記録（やること・ジム・食事・体重をまとめて） */
+function openVoiceLog() {
+  const box = voiceBox({
+    placeholder: '例）ベンチプレス60キロ10回3セット、スクワット80キロ8回。お昼は定食。あと牛乳を買う',
+    sendLabel: '記録する', rows: 4,
+    onSend: async (text, b) => {
+      b.busy(true, '仕分けています…');
+      try {
+        const r = await api('voice', { text });
+        b.clear(); result.textContent = r.text; result.classList.remove('hidden');
+        S.homeFresh = false; load('home', true);
+        if (r.idea) result.textContent += '\n\n→ 企業タブの「壁打ち」で送るとレポートにできます';
+      } catch (e) { toast('記録できませんでした'); }
+      finally { b.busy(false); }
+    } });
+  const result = h('div', { class: 'card hidden', style: 'white-space:pre-wrap;margin-top:12px;font-size:14px;line-height:1.7' });
+  return openPanel('話して記録', null, async () => [
+    h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:13px;line-height:1.6' }, 'やること・筋トレ（種目・重さ・回数）・食事・体重を、まとめて話してOK。Gemini が仕分けて記録します。仕事の機密は話さないでください。'),
+    h('div', { class: 'card' }, box.el), result]);
+}
+
+/* 食事の写真（スマホ側で小さくしてから送る） */
+function fileToJpeg(file, max) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('画像を読み込めませんでした')); };
+    img.src = url;
+  });
+}
+$('photoIn').onchange = async () => {
+  const f = $('photoIn').files[0]; $('photoIn').value = '';
+  if (!f) return;
+  toast('写真を読み取っています…');
+  try {
+    const data = await fileToJpeg(f, 1280);
+    const r = await api('mealPhoto', { data, mime: 'image/jpeg' });
+    toast(r.text.replace(/^🍚\s*/, '').slice(0, 40));
+    S.homeFresh = false; load('home', true);
+  } catch (e) { toast('記録できませんでした'); }
+};
 function renderNotes() {
   const n = S.notes;
   if (!n) { $('notes').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:60%' }))); return; }
@@ -993,6 +1207,10 @@ function renderDrawer(links) {
   ];
   Object.keys(groups).forEach(g => body.push(h('div', { class: 'dr-group' }, g),
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
+  body.push(h('div', { class: 'dr-group' }, 'Notion を見る'),
+    h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール']]
+      .map(([k, l]) => item(l, () => { openDrawer(false); openNotionList(k, l); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'))),
+    h('div', { class: 'dr-list' }, item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, 'ヘルプ'),
     h('div', { class: 'dr-list' }, item('使い方・LINEのコマンド', () => renderHelp(links), '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, '設定'),
@@ -1127,7 +1345,7 @@ $('shSave').onclick = async () => {
 
 /* ───────── 起動 ───────── */
 function logout(msg) {
-  cfg.key = ''; LS.set('cfg', cfg); ['home', 'c.health', 'c.news', 'c.companies', 'c.companiesDone', 'c.x', 'c.notes'].forEach(k => LS.del(k));
+  cfg.key = ''; LS.set('cfg', cfg); ['home', 'c.health', 'c.news', 'c.companies', 'c.companiesDone', 'c.x', 'c.notes', 'c.ideas'].forEach(k => LS.del(k));
   $('app').classList.add('hidden'); $('login').classList.remove('hidden');
   $('urlField').classList.toggle('hidden', !!IS_GAS);
   $('apiUrl').value = cfg.url || ''; $('loginErr').textContent = msg || '';
