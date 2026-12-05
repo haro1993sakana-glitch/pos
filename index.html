@@ -637,8 +637,8 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 window.addEventListener('scroll', () => $('top').classList.toggle('scrolled', scrollY > 4), { passive: true });
 
 const TAB_DATA = {
-  career: { key: 'career', noLS: true, fetch: () => api('careerList'), render: () => renderCareer() },
-  ent: { key: 'ent', fetch: () => api('entList'), render: () => renderEnt() },
+  career: { key: 'career', noLS: true, skel: true, fetch: () => api('careerList'), render: () => renderCareer() },
+  ent: { key: 'ent', skel: true, fetch: () => api('entList'), render: () => renderEnt() },
   log: { key: 'health', fetch: () => api('health'), render: () => renderLog() },
   news: { key: 'news', fetch: f => api('news', { refresh: !!f }), render: () => renderNews() },
   companies: { key: 'companies', fetch: () => api('growth'), render: () => renderCompanies() },
@@ -657,7 +657,7 @@ async function load(tab, force) {
     const T = TAB_DATA[tab]; if (!T) return;
     if (!force && S.fresh[tab]) { T.render(); return; }
     if (S[T.key] == null && !T.noLS) { const c = LS.get('c.' + T.key, null); if (c) { S[T.key] = c; T.render(); } }
-    if (S[T.key] == null) T.render();
+    if (S[T.key] == null && T.skel) T.render();
     S[T.key] = (await T.fetch(force)) || [];
     S.fresh[tab] = true; if (!T.noLS) LS.set('c.' + T.key, S[T.key]);
     if (S.tab === tab) T.render();
