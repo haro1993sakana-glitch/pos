@@ -179,7 +179,14 @@ main{max-width:640px;margin:0 auto;padding:8px 14px calc(var(--tab) + var(--safe
 /* ── tab bar ── */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 92%,transparent);
   backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
-.tabs-in{max-width:640px;margin:0 auto;height:var(--tab);display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs-in{max-width:640px;margin:0 auto;height:var(--tab);display:grid;grid-template-columns:repeat(6,1fr)}
+.bub{max-width:86%;padding:10px 13px;border-radius:16px;margin:0 0 10px;white-space:pre-wrap;font-size:14.5px;line-height:1.7;word-break:break-word}
+.bub.me{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.bub.ai{background:var(--surface);box-shadow:0 1px 0 rgba(0,0,0,.04);border-bottom-left-radius:6px}
+.bub .acts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bub .acts .btn{height:auto;min-height:36px;padding:8px 12px;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.4;background:var(--accent-soft);color:var(--accent)}
+.bub.typing{color:var(--sub)}
+#chatChips{margin:4px 0 10px}#chatChips .chip{height:34px;font-size:13px}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);font-size:10.5px;font-weight:700;position:relative}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--ink)}
@@ -372,6 +379,15 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
       <div id="companies"></div>
     </section>
 
+    <!-- 秘書 -->
+    <section class="view" data-view="sec">
+      <div class="sec" style="margin-top:6px"><h2>秘書</h2><button class="btn sm" id="chatClear" type="button">会話を消す</button></div>
+      <p class="muted" style="margin:0 4px 12px;font-size:13px;line-height:1.6">予定の空き時間・やること・健康の記録・家庭ルール・天気を見て答えます（予定の中身は送っていません）。仕事の機密は話さないでください。</p>
+      <div id="chat"></div>
+      <div class="chips" id="chatChips"></div>
+      <div class="card" id="chatIn"></div>
+    </section>
+
     <!-- 発信 -->
     <section class="view" data-view="post">
       <div class="sec" style="margin-top:6px"><h2>note 下書き</h2><span class="muted" id="noteCount"></span></div>
@@ -384,6 +400,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
 
   <nav class="tabs"><div class="tabs-in">
     <button class="tab on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <button class="tab" data-tab="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>秘書</button>
     <button class="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></svg>記録</button>
     <button class="tab" data-tab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>ニュース</button>
     <button class="tab" data-tab="companies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V7l7-3v17M11 21h9V10l-9-3"/><path d="M7 10h1M7 14h1M14 13h2M14 17h2" stroke-linecap="round"/></svg>企業</button>
@@ -470,7 +487,7 @@ function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
-const TITLES = { home: 'ホーム', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
+const TITLES = { home: 'ホーム', sec: '秘書', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
 
 /* ───────── タブ ───────── */
 function go(tab) {
@@ -498,6 +515,7 @@ const TAB_DATA = {
 async function load(tab, force) {
   const btn = $('refreshBtn'); btn.classList.add('spin');
   try {
+    if (tab === 'sec') { renderChat(); return; }
     if (tab === 'home') { if (force || !S.homeFresh) { S.home = await api('home'); S.homeFresh = true; LS.set('home', S.home); } renderHome(); return; }
     // 前回のデータをすぐ表示 → 裏で最新を取って差し替え（開いた瞬間に読める）
     const T = TAB_DATA[tab]; if (!T) return;
@@ -932,7 +950,9 @@ function renderIdeas() {
       box.busy(true, 'Gemini がまとめています（30秒ほど）…');
       try {
         const r = await api('idea', { text });
-        box.clear(); toast('Notion に保存しました');
+        box.clear();
+        const mc = r.master ? (r.master.biz || 0) + (r.master.fo || 0) : 0;
+        toast(mc ? 'Notion に保存・マスターに' + mc + '件追記しました' : 'Notion に保存しました');
         S.ideasFresh = false; S.ideas = null;
         openDoc({ id: r.id, name: r.title, url: r.url });
         api('notionList', { key: 'ideas' }).then(x => { S.ideas = x; S.ideasFresh = true; LS.set('c.ideas', x); if (S.compMode === 'idea') renderCompanies(); }).catch(() => {});
@@ -1077,6 +1097,55 @@ function voiceBox(o) {
   };
   return api_;
 }
+
+/* ───────── 秘書（チャット） ───────── */
+const CHAT_CHIPS = ['今日どう動けばいい？', 'ジムに行ける時間は？', '夕飯どうしよう', '明日の空き時間を教えて'];
+S.chat = LS.get('chat', []);
+let chatBox = null;
+function renderChat() {
+  if (!chatBox) chatBox = voiceBox({ placeholder: '例）今日ジムに行ける時間ある？／牛乳を買うをやることに入れて', sendLabel: '送る', rows: 2, onSend: (t, b) => sendChat(t, b) });
+  if (!$('chatIn').firstChild) $('chatIn').append(chatBox.el);
+  const items = S.chat.length ? S.chat.map(chatBubble)
+    : [h('div', { class: 'bub ai' }, 'おはようございます。予定の空き・やること・最近の睡眠や食事を見て、動き方をご提案します。下のボタンか、話しかけてください。')];
+  if (S.chatBusy) items.push(h('div', { class: 'bub ai typing' }, '考えています…'));
+  $('chat').replaceChildren(...items);
+  $('chatChips').replaceChildren(...CHAT_CHIPS.map(c => h('button', { class: 'chip', type: 'button', onclick: () => sendChat(c, chatBox) }, c)));
+  if (S.tab === 'sec') requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight }));
+}
+function chatBubble(m) {
+  const b = h('div', { class: 'bub ' + (m.role === 'user' ? 'me' : 'ai') }, m.text);
+  const acts = (m.actions || []).map(actBtn).filter(Boolean);
+  if (acts.length) b.append(h('div', { class: 'acts' }, ...acts));
+  return b;
+}
+function actBtn(x) {
+  if (x.type === 'todo') return h('button', { class: 'btn sm', type: 'button', onclick: async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try { await api('addTodo', { text: x.text }); btn.textContent = '✓ やることに追加しました：' + x.text; S.homeFresh = false; }
+    catch (err) { btn.disabled = false; toast('追加できませんでした'); }
+  } }, '＋ やることに追加：' + x.text);
+  if (x.type === 'event' && /^https:\/\/calendar\.google\.com\//.test(x.url || ''))
+    return h('a', { class: 'btn sm', href: x.url, target: '_blank', rel: 'noopener' }, '＋ カレンダーに入れる：' + x.date.slice(5).replace('-', '/') + ' ' + x.start + '〜' + x.end + ' ' + x.title);
+  return null;
+}
+async function sendChat(text, box) {
+  if (S.chatBusy) return;
+  S.chatBusy = true;
+  S.chat.push({ role: 'user', text });
+  box.clear(); box.busy(true, '考えています…'); renderChat();
+  try {
+    const r = await api('chat', { messages: S.chat.slice(-10).map(m => ({ role: m.role, text: m.text })) });
+    S.chat.push({ role: 'assistant', text: r.reply, actions: r.actions || [] });
+  } catch (e) {
+    if (/合言葉/.test(e.message)) return logout('合言葉が違います');
+    S.chat.push({ role: 'assistant', text: '（うまくつながりませんでした。少し待ってもう一度送ってください）' });
+  } finally {
+    S.chatBusy = false; box.busy(false);
+    S.chat = S.chat.slice(-30); LS.set('chat', S.chat);
+    renderChat();
+  }
+}
+$('chatClear').onclick = () => { if (!confirm('会話を消しますか？')) return; S.chat = []; LS.set('chat', []); renderChat(); };
 
 /* 話して記録（やること・ジム・食事・体重をまとめて） */
 function openVoiceLog() {
