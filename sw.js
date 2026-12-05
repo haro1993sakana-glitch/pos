@@ -1,5 +1,5 @@
 // Personal OS — 画面の外枠だけをキャッシュ（データは毎回 GAS から取る）
-const CACHE = 'pos-v1';
+const CACHE = 'pos-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

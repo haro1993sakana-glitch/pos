@@ -441,6 +441,49 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 .reco .pick{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start}
 .reco .pick:first-of-type{border-top:0}
 #infoSeg{margin:2px 0 14px}
+/* ホームの大きな入力ボタン */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin:0 0 8px}
+.hb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 16px 14px;border-radius:16px;text-align:left;cursor:pointer;min-height:112px;box-shadow:var(--shadow)}
+.hb svg{width:28px;height:28px;margin-bottom:auto}
+.hb b{font-size:18px;font-weight:800}
+.hb small{font-size:12px;opacity:.75}
+.hb.talkb{background:#2F3437;color:#FFFFFF}
+.hb.mealb{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.hb:active{transform:scale(.98)}
+.hero-sub{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin:0 4px 16px}
+.hero-sub label,.hero-sub button{color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:13px}
+/* 記録：カロリー */
+.kc-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.kc-v{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.kc-meals{display:flex;gap:4px}
+.pfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pfc{font-size:12px}.pfc .row{justify-content:space-between}
+.pfc .bar{height:6px;border-radius:3px;background:#F1F1EF;margin-top:4px;overflow:hidden}
+.pfc .bar i{display:block;height:100%;border-radius:3px;background:#9AA3A8}
+.pfc .bar i.p{background:#6E9BC9}.pfc .bar i.f{background:#D9A85A}.pfc .bar i.c{background:#8DB58A}
+.kc7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.kc7-c{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--sub)}
+.kc7-b{height:54px;width:100%;max-width:22px;background:#F7F6F3;border-radius:5px;display:flex;align-items:flex-end;overflow:hidden}
+.kc7-b i{display:block;width:100%;background:#C9CDD0;border-radius:5px}
+.kc7-c.today .kc7-b i{background:#2F3437}.kc7-c.today{color:var(--ink);font-weight:700}
+/* ライフ */
+.wk{padding:6px 14px}
+.wk-day{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wk-day:last-child{border-bottom:0}
+.wk-d{width:52px;flex:none}.wk-d b{display:block;font-size:15px}.wk-d small{font-size:11px;color:var(--sub)}
+.wk-day.today .wk-d b{color:var(--accent)}
+.wk-ev{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.wk-e{display:flex;gap:8px}.wk-t{width:40px;flex:none;color:var(--sub);font-size:12px;padding-top:2px;font-variant-numeric:tabular-nums}
+.fam{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fam:last-child{border-bottom:0}
+.fam-d{width:56px;flex:none;font-size:12px;font-weight:800;color:var(--sub)}
+.fam-d.soon{color:#C4554D}
+/* ショートカットから「食事」 */
+.qc{position:fixed;inset:0;z-index:80;background:rgba(15,15,15,.55);display:none;align-items:flex-end}
+.qc.on{display:flex}
+.qc-in{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom))}
+.qc-go{width:100%;height:150px;border-radius:18px;background:#2F3437;color:#FFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px}
+.qc-go svg{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -465,61 +508,47 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
   </div></header>
 
   <main>
+    <div class="seg hidden" id="lifeSeg" style="grid-template-columns:1fr 1fr"><button data-t="life">暮らし</button><button data-t="ent">エンタメ</button></div>
     <div class="seg hidden" id="infoSeg" style="grid-template-columns:repeat(5,1fr)"><button data-t="mag">教養</button><button data-t="news">ニュース</button><button data-t="companies">企業</button><button data-t="know">ナレッジ</button><button data-t="post">発信</button></div>
     <!-- ホーム -->
     <section class="view on" data-view="home">
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
       <div class="card wx hidden" id="wx"></div>
       <div class="card hidden" id="doneCard" style="margin:-4px 0 14px"></div>
-      <div class="inputs">
-        <button class="card inbtn" id="voiceBtn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>話して記録</b><small>AIが自動で仕分け</small></span></button>
-        <label class="card inbtn" for="photoIn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>食事の写真</b><small>撮る・選ぶ</small></span></label>
-        <input type="file" id="photoIn" accept="image/*" hidden>
+      <div class="hero">
+        <button class="hb talkb" id="voiceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>話す</b><small>記録・やること・メモ</small></button>
+        <button class="hb mealb" id="mealCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>食事を撮る</b><small>すぐカメラ</small></button>
       </div>
-      <div class="quick" id="quick"></div>
+      <div class="hero-sub"><label for="photoIn">写真から選ぶ</label><span>・</span><button data-go="lifeg">今週の予定</button></div>
+      <input type="file" id="photoIn" accept="image/*" hidden>
+      <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+      <div class="quick hidden" id="quick"></div>
 
       <div class="card">
-        <div class="ci-head"><b>今日の記録<span class="streak hidden" id="streak"></span></b><span class="muted" id="ciCount">0 / 4</span></div>
+        <div class="ci-head"><b>今日の体<span class="streak hidden" id="streak"></span></b><span class="muted" id="ciCount">0 / 4</span></div>
         <div class="ci-prog"><i id="ciBar" style="width:0"></i></div>
         <div class="ci-grid" id="ciGrid"></div>
         <button class="btn primary block ci-cta" id="ciNext">記録する</button>
         <div class="nutri hidden" id="nutri"></div>
       </div>
 
-      <div class="sec"><h2>今日の教養</h2><button class="more" data-go="mag">すべて見る</button></div>
-      <div class="card" id="homeMag"><div class="sk" style="width:70%"></div></div>
+      <div class="sec"><h2>今日のタイムライン</h2><button class="more" id="weekBtn">1週間</button></div>
+      <div class="card"><ul class="tl" id="schedule"><li><div class="sk" style="width:70%"></div></li></ul></div>
 
       <div class="sec"><h2>やること</h2><span class="muted" id="todoCount"></span></div>
       <div class="card"><div id="todos"></div>
         <form class="todo-add" id="todoForm"><input class="inp" id="todoIn" placeholder="例）牛乳を買う" maxlength="80" enterkeyhint="done"><button class="btn primary" type="submit">追加</button></form>
       </div>
 
-      <div class="sec"><h2>週末ごはん</h2><button class="more" id="mealsRegen">作り直す</button></div>
-      <div class="card" id="mealsPlan"><div class="sk" style="width:60%"></div></div>
-
-      <div class="sec"><h2>今日のタイムライン</h2><button class="more" id="weekBtn">1週間の予定</button></div>
-      <div class="card"><ul class="tl" id="schedule"><li><div class="sk" style="width:70%"></div></li></ul></div>
-
-      <div class="sec"><h2>家庭ルール</h2></div>
-      <div class="card" id="rules"><div class="sk" style="width:50%"></div></div>
-
-      <div class="sec"><h2>ピックアップ</h2><button class="more" data-go="news">すべて見る</button></div>
-      <div class="card" id="homeNews"><div class="sk"></div><div class="sk" style="width:80%"></div></div>
-
-      <div class="sec"><h2>企業候補</h2><button class="more" data-go="companies">すべて見る</button></div>
-      <div class="hs" id="homeCompanies"></div>
-
-      <div class="sec"><h2>発信</h2></div>
-      <button class="card shortcut" data-go="post" style="width:100%;text-align:left">
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l16-8L4 4l2 8-2 8z"/><path d="M6 12h8"/></svg></span>
-        <span><b>X 投稿案</b><span class="muted" id="xSummary">—</span></span>
-        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
+      <div class="sec"><h2>今日の教養</h2><button class="more" data-go="mag">すべて見る</button></div>
+      <div class="card" id="homeMag"><div class="sk" style="width:70%"></div></div>
     </section>
 
     <!-- 記録 -->
     <section class="view" data-view="log">
-      <div class="sec" style="margin-top:6px"><h2>今週</h2><span class="muted">直近7日</span></div>
+      <div class="sec" style="margin-top:6px"><h2>今日の食事</h2><button class="more" id="logMeal">撮って記録</button></div>
+      <div class="card" id="kcalCard"></div>
+      <div class="sec"><h2>今週</h2><span class="muted">直近7日</span></div>
       <div class="stats" id="stats"></div>
       <div class="card wk-note" id="wkNote"></div>
       <div class="seg" id="range" style="grid-template-columns:1fr 1fr;margin-top:16px"><button data-n="14">2週間</button><button data-n="30">1か月</button></div>
@@ -531,6 +560,25 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
       <div class="card" id="meals"></div>
       <div class="sec"><h2>日ごとの記録</h2><button class="more" id="editToday">今日を編集</button></div>
       <div class="card" id="days"></div>
+      <button class="card shortcut" id="routineBtn" style="width:100%;text-align:left;margin-top:22px">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+        <span><b>ルーティン</b><span class="muted">毎日の習慣</span></span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </section>
+
+    <!-- ライフ（暮らし） -->
+    <section class="view" data-view="life">
+      <div class="sec" style="margin-top:6px"><h2>今週の予定</h2><button class="more" id="calOpen">カレンダー</button></div>
+      <div id="lifeWeek"><div class="card"><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
+      <div class="sec"><h2>家族のイベント</h2><span class="muted">4か月以内</span></div>
+      <div class="card" id="lifeFam"><div class="sk" style="width:60%"></div></div>
+      <div class="sec"><h2>週末ごはん</h2><button class="more" id="mealsRegen">作り直す</button></div>
+      <div class="card" id="mealsPlan"><div class="sk" style="width:60%"></div></div>
+      <div class="sec"><h2>家庭ルール</h2></div>
+      <div class="card" id="rules"><div class="sk" style="width:50%"></div></div>
+      <div class="sec"><h2>家族メモ</h2></div>
+      <div class="card" id="lifeMemo"><div class="sk" style="width:50%"></div></div>
     </section>
 
     <!-- ニュース -->
@@ -600,8 +648,8 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
     <button class="tab on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</button>
     <button class="tab" data-tab="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>秘書</button>
     <button class="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></svg>記録</button>
+    <button class="tab" data-tab="lifeg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>ライフ</button>
     <button class="tab" data-tab="career"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17" stroke-linecap="round"/></svg>キャリア</button>
-    <button class="tab" data-tab="ent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3.5" width="7" height="17" rx="1.5"/><rect x="13" y="3.5" width="7" height="17" rx="1.5"/><path d="M6.5 8h2M15.5 8h2" stroke-linecap="round"/></svg>エンタメ</button>
     <button class="tab" data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>情報<span class="badge hidden" id="xBadge"></span></button>
   </div></nav>
 
@@ -635,6 +683,10 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
   <div class="rd-body" id="rdBody"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="qc" id="qc"><div class="qc-in">
+  <button class="qc-go" id="qcGo">''' + CAM + '''<b>食事を撮る</b></button>
+  <div class="row" style="gap:10px;margin-top:14px"><button class="btn" id="qcPick" style="flex:1">写真から選ぶ</button><button class="btn" id="qcClose" style="flex:1">閉じる</button></div>
+</div></div>
 <div class="hm" id="hm"></div>
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></div>
 
@@ -694,32 +746,38 @@ function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
-const TITLES = { home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', know: 'ナレッジ', mag: '教養', post: '発信' };
+const TITLES = { life: 'ライフ', home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', know: 'ナレッジ', mag: '教養', post: '発信' };
 
 /* ───────── タブ ───────── */
 const INFO_TABS = ['mag', 'news', 'companies', 'know', 'post'];
+const LIFE_TABS = ['life', 'ent'];
 function go(tab) {
   if (tab === 'info') tab = LS.get('infoLast', 'news');
+  if (tab === 'lifeg') tab = LS.get('lifeLast', 'life');
   S.tab = tab;
   $('fab').classList.toggle('hidden', tab === 'sec' || $('talk').classList.contains('on'));
   const info = INFO_TABS.includes(tab);
   if (info) LS.set('infoLast', tab);
+  const life = LIFE_TABS.includes(tab);
+  if (life) LS.set('lifeLast', tab);
   $('infoSeg').classList.toggle('hidden', !info);
-  document.querySelectorAll('#infoSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab || (info && b.dataset.tab === 'info')));
+  $('lifeSeg').classList.toggle('hidden', !life);
+  document.querySelectorAll('#infoSeg button, #lifeSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab || (info && b.dataset.tab === 'info') || (life && b.dataset.tab === 'lifeg')));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === tab));
   $('title').textContent = TITLES[tab];
   window.scrollTo({ top: 0 });
   load(tab, false);
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.tab));
-document.querySelectorAll('#infoSeg button').forEach(b => b.onclick = () => go(b.dataset.t));
+document.querySelectorAll('#infoSeg button, #lifeSeg button').forEach(b => b.onclick = () => go(b.dataset.t));
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
 window.addEventListener('scroll', () => $('top').classList.toggle('scrolled', scrollY > 4), { passive: true });
 
 const TAB_DATA = {
   career: { key: 'career', noLS: true, skel: true, fetch: () => api('careerList'), render: () => renderCareer() },
   ent: { key: 'ent', skel: true, fetch: () => api('entList'), render: () => renderEnt() },
+  life: { key: 'life', skel: true, fetch: () => api('life'), render: () => renderLife() },
   know: { key: 'know', skel: true, fetch: () => api('know'), render: () => renderKnow() },
   mag: { key: 'mag', skel: true, fetch: () => api('magList'), render: () => renderMag() },
   log: { key: 'health', fetch: () => api('health'), render: () => renderLog() },
@@ -853,7 +911,7 @@ function renderTodos() {
   if (shops.length) kids.push(h('div', { class: 'muted', style: 'font-size:12px;font-weight:800;margin:' + (tasks.length ? '14px' : '2px') + ' 0 2px' }, '買い物（' + shops.length + '）'), ...shops.map(row));
   $('todos').replaceChildren(...(kids.length ? kids : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
 }
-$('weekBtn').onclick = () => openWeek();
+$('weekBtn').onclick = () => go('life');
 $('todoForm').onsubmit = async e => {
   e.preventDefault();
   const v = $('todoIn').value.trim(); if (!v) return;
@@ -901,6 +959,14 @@ function renderHome() {
   renderNutri(d.health && d.health.today);
   renderHomeMag(d.mag);
 
+  renderRules(d);
+  const xn = d.xCount;
+  $('xBadge').textContent = xn || ''; $('xBadge').classList.toggle('hidden', !xn);
+  renderDrawer(d.links || []);
+}
+
+function renderRules(d) {
+  if (!d || !d.rules) return;
   const key = 'rules.' + todayStr(), checked = LS.get(key, {});
   const rules = [...d.rules.morning.map(r => ['朝', r]), ...d.rules.night.map(r => ['夜', r])];
   $('rules').replaceChildren(...(rules.length ? rules.map(([w, r]) => {
@@ -908,17 +974,33 @@ function renderHome() {
       h('span', { class: 'box' }), h('span', null, r), h('span', { class: 'when' }, w));
     return b;
   }) : [h('div', { class: 'empty' }, '今日のルールはありません')]));
-
-  $('homeNews').replaceChildren(...(d.news.length ? d.news.map((n, i) => newsRow(n, i + 1)) : [h('div', { class: 'empty' }, 'ニュースを取得できませんでした')]));
-
-  $('homeCompanies').replaceChildren(...(d.growth.length ? d.growth.map(c => companyCard(c, true))
-    : [h('div', { class: 'card co' }, h('div', { class: 'empty' }, '今日の候補はまだありません'))]));
-
-  const xn = d.xCount;
-  $('xSummary').textContent = xn == null ? 'X投稿予約がまだつながっていません' : xn ? (d.xToday ? '今日出す案が ' + d.xToday + ' 件（未投稿 ' + xn + ' 件）' : '未投稿の案が ' + xn + ' 件') : '案はありません（Claude Code で /x）';
-  $('xBadge').textContent = xn || ''; $('xBadge').classList.toggle('hidden', !xn);
-  renderDrawer(d.links || []);
 }
+
+/* ───────── ライフ ───────── */
+const CAL_URL = 'https://calendar.google.com/calendar/r';
+function renderLife() {
+  const L = S.life;
+  if (S.home) { renderMealsPlan(S.home.meals); renderRules(S.home); }
+  if (!L) return;
+  const week = L.week || [];
+  $('lifeWeek').replaceChildren(h('div', { class: 'card wk' }, ...(week.length ? week.map((d, i) => h('div', { class: 'wk-day' + (i === 0 ? ' today' : '') },
+    h('div', { class: 'wk-d' }, h('b', null, d.md), h('small', null, d.label || '')),
+    h('div', { class: 'wk-ev' }, ...(d.events.length ? d.events.map(ev => h('div', { class: 'wk-e' },
+      h('span', { class: 'wk-t' }, ev.allDay ? '終日' : ev.start), h('span', null, ev.title))) : [h('span', { class: 'muted' }, '予定なし')]))))
+    : [h('div', { class: 'empty' }, '予定を読み込めませんでした')])));
+  const fam = L.fam || [];
+  $('lifeFam').replaceChildren(...(fam.length ? fam.map(e => h('div', { class: 'fam' },
+    h('div', { class: 'fam-d' + (e.days <= 7 ? ' soon' : '') }, e.days === 0 ? '今日' : 'あと' + e.days + '日'),
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:700' }, e.name + (e.family && e.kind ? 'の' + e.kind : '')),
+      h('div', { class: 'muted', style: 'font-size:12px' }, e.md + '（' + e.wd + '）' + (e.sub ? '・' + e.sub : '') + (e.rel ? '・' + e.rel : ''))),
+    e.family ? h('span', { class: 'pill ' + (e.kind === '誕生日' ? 'yellow' : 'green') }, e.kind) : h('span', { class: 'pill' }, '行事')))
+    : [h('div', { class: 'empty' }, 'Notion「家族の記念日」に誕生日・記念日を入れるとここに出ます')]));
+  const memo = L.memo || [];
+  $('lifeMemo').replaceChildren(...(memo.length ? memo.map(m => h('div', { class: 'fam' },
+    h('span', { class: 'pill' }, m.who || '家族'), h('div', { style: 'flex:1;min-width:0' }, m.text), h('span', { class: 'muted', style: 'font-size:12px' }, m.date ? md(m.date) : '')))
+    : [h('div', { class: 'empty' }, '「話す」で家族のこと（言ったこと・欲しいもの・気づき）を話すとここに溜まります')]));
+}
+$('calOpen').onclick = () => openUrl(CAL_URL);
 
 const QUICK_ICONS = {
   '日記': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
@@ -998,8 +1080,25 @@ function companyCard(c, compact) {
 }
 
 /* ───────── 記録（グラフ） ───────── */
+function renderKcal(hist) {
+  const t = hist.find(x => x.date === todayStr()) || {};
+  const last7 = days7(0).map(dt => hist.find(x => x.date === dt) || { date: dt });
+  const max = Math.max(2400, ...last7.map(x => x.kcal || 0));
+  const meals = [['朝', t.breakfast], ['昼', t.lunch], ['夜', t.dinner]];
+  const pfc = (k, v, goal, cls) => h('div', { class: 'pfc' }, h('div', { class: 'row' }, h('span', null, k), h('b', null, Math.round(v || 0) + 'g')),
+    h('div', { class: 'bar' }, h('i', { class: cls, style: 'width:' + Math.min(100, (v || 0) / goal * 100) + '%' })));
+  $('kcalCard').replaceChildren(
+    h('div', { class: 'kc-top' }, h('div', null, h('span', { class: 'kc-v' }, t.kcal ? Math.round(t.kcal).toLocaleString() : '—'), h('span', { class: 'muted' }, ' kcal（推定）')),
+      h('div', { class: 'kc-meals' }, ...meals.map(([k, v]) => h('span', { class: 'pill' + (v ? ' green' : '') }, k + (v ? '✓' : ''))))),
+    h('div', { class: 'pfcs' }, pfc('タンパク質', t.protein, 120, 'p'), pfc('脂質', t.fat, 65, 'f'), pfc('炭水化物', t.carb, 300, 'c')),
+    h('div', { class: 'kc7' }, ...last7.map(x => h('div', { class: 'kc7-c' + (x.date === todayStr() ? ' today' : '') },
+      h('div', { class: 'kc7-b' }, h('i', { style: 'height:' + ((x.kcal || 0) / max * 100) + '%' })),
+      h('small', null, x.kcal ? Math.round(x.kcal / 100) / 10 + 'k' : '·'), h('small', null, wd(x.date))))));
+}
+
 function renderLog() {
   const d = S.health, hist = d.history;
+  renderKcal(hist);
   const last7 = hist.slice(-7), avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
   const sl = last7.map(x => x.sleep).filter(x => x != null);
   const beds = last7.map(x => x.bed).filter(Boolean).map(b => { const [hh, mm] = b.split(':').map(Number); return (hh < 12 ? hh + 24 : hh) * 60 + mm; });
@@ -1573,17 +1672,23 @@ function fileToJpeg(file, max) {
     img.src = url;
   });
 }
-$('photoIn').onchange = async () => {
-  const f = $('photoIn').files[0]; $('photoIn').value = '';
+async function onMealFile(inp) {
+  const f = inp.files[0]; inp.value = '';
   if (!f) return;
-  toast('写真を読み取っています…');
+  $('qc').classList.remove('on');
+  toast('送りました。AIが読み取っています（閉じてもOK）', 4000);
   try {
-    const data = await fileToJpeg(f, 1280);
+    const data = await fileToJpeg(f, 1024);
     const r = await api('mealPhoto', { data, mime: 'image/jpeg' });
-    toast(r.text.replace(/^🍚\s*/, '').slice(0, 40));
-    S.homeFresh = false; load('home', true);
+    toast(r.text.replace(/^🍚\s*/, '').slice(0, 60), 4000);
+    S.homeFresh = false; S.fresh.log = false; load(S.tab === 'log' ? 'log' : 'home', true);
   } catch (e) { toast('記録できませんでした'); }
-};
+}
+$('photoIn').onchange = () => onMealFile($('photoIn'));
+$('camIn').onchange = () => onMealFile($('camIn'));
+$('mealCam').onclick = () => $('camIn').click();
+$('logMeal').onclick = () => $('camIn').click();
+$('routineBtn').onclick = () => hmOpen();
 function renderNotes() {
   const n = S.notes;
   if (!n) { $('notes').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'sk' }), h('div', { class: 'sk', style: 'width:60%' }))); return; }
@@ -2129,7 +2234,15 @@ function start() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   if (S.home) renderHome();
   load('home', false);
+  const act = new URLSearchParams(location.search).get('do');
+  if (act) history.replaceState(null, '', location.pathname);
+  if (act === 'talk') openTalk();
+  else if (act === 'meal') $('qc').classList.add('on');   // カメラはタップが必要なので大きなボタンを出す
+  else if (act === 'week') go('life');
 }
+$('qcGo').onclick = () => $('camIn').click();
+$('qcPick').onclick = () => $('photoIn').click();
+$('qcClose').onclick = () => $('qc').classList.remove('on');
 
 if (cfg.key && (IS_GAS || cfg.url)) start(); else logout('');
 
