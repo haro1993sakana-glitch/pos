@@ -52,6 +52,12 @@ main{max-width:640px;margin:0 auto;padding:8px 14px calc(var(--tab) + var(--safe
 .hello{padding:6px 4px 14px}
 .hello .d{font-size:13px;color:var(--sub);font-weight:600}
 .hello .g{font-size:24px;font-weight:800;line-height:1.35;margin-top:2px}
+.wx{display:flex;align-items:center;gap:12px;margin:-4px 0 14px;padding:12px 14px}
+.wx .ic{font-size:30px;line-height:1}
+.wx .t{font-weight:800;font-size:15px}
+.wx .t small{font-weight:600;color:var(--sub);font-size:12px;margin-left:6px}
+.wx .a{font-size:13px;color:var(--sub);margin-top:2px}
+.wx.rain .a{color:var(--accent);font-weight:700}
 .sec{margin:22px 4px 10px;display:flex;align-items:baseline;justify-content:space-between}
 .sec h2{font-size:17px;font-weight:800;margin:0}
 .sec .more{font-size:13px;color:var(--accent);font-weight:700}
@@ -258,6 +264,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
     <!-- ホーム -->
     <section class="view on" data-view="home">
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
+      <div class="card wx hidden" id="wx"></div>
       <div class="quick" id="quick"></div>
 
       <div class="card">
@@ -401,7 +408,7 @@ const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
-const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて' };
+const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {} };
 const TITLES = { home: 'ホーム', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
 
 /* ───────── タブ ───────── */
@@ -417,14 +424,23 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.ta
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
 window.addEventListener('scroll', () => $('top').classList.toggle('scrolled', scrollY > 4), { passive: true });
 
+const TAB_DATA = {
+  log: { key: 'health', fetch: () => api('health'), render: () => renderLog() },
+  news: { key: 'news', fetch: f => api('news', { refresh: !!f }), render: () => renderNews() },
+  companies: { key: 'companies', fetch: () => api('growth'), render: () => renderCompanies() },
+  post: { key: 'x', fetch: () => api('x'), render: () => renderX() },
+};
 async function load(tab, force) {
   const btn = $('refreshBtn'); btn.classList.add('spin');
   try {
-    if (tab === 'home') { if (force || !S.homeFresh) { S.home = await api('home'); S.homeFresh = true; LS.set('home', S.home); } renderHome(); }
-    if (tab === 'log') { if (force || !S.health) S.health = await api('health'); renderLog(); }
-    if (tab === 'news') { if (force || !S.news) S.news = await api('news', { refresh: !!force }); renderNews(); }
-    if (tab === 'companies') { if (force || !S.companies) S.companies = await api('growth'); renderCompanies(); }
-    if (tab === 'post') { if (force || S.x == null) S.x = (await api('x')) || []; renderX(); }
+    if (tab === 'home') { if (force || !S.homeFresh) { S.home = await api('home'); S.homeFresh = true; LS.set('home', S.home); } renderHome(); return; }
+    // 前回のデータをすぐ表示 → 裏で最新を取って差し替え（開いた瞬間に読める）
+    const T = TAB_DATA[tab]; if (!T) return;
+    if (!force && S.fresh[tab]) { T.render(); return; }
+    if (S[T.key] == null) { const c = LS.get('c.' + T.key, null); if (c) { S[T.key] = c; T.render(); } }
+    S[T.key] = (await T.fetch(force)) || [];
+    S.fresh[tab] = true; LS.set('c.' + T.key, S[T.key]);
+    if (S.tab === tab) T.render();
   } catch (e) {
     if (/合言葉/.test(e.message)) return logout('合言葉が違います');
     toast('読み込めませんでした'); console.error(e);
@@ -494,11 +510,21 @@ function streakDays(hist) {
   }
 }
 
+function renderWeather(w) {
+  $('wx').classList.toggle('hidden', !w);
+  if (!w) return;
+  $('wx').classList.toggle('rain', !!w.umbrella);
+  $('wx').replaceChildren(h('div', { class: 'ic' }, w.icon),
+    h('div', null, h('div', { class: 't' }, w.day + ' ' + w.label + '　' + w.max + '° / ' + w.min + '°', h('small', null, '降水' + w.pop + '%')),
+      h('div', { class: 'a' }, w.advice || (w.umbrella ? '傘があると安心' : '傘はいらなそう'))));
+}
+
 function renderHome() {
   const d = S.home; if (!d) return;
   $('dateLabel').textContent = d.dateLabel;
   $('greet').textContent = greeting(new Date().getHours());
   renderQuick(d.links || []);
+  renderWeather(d.weather);
   renderCheckin();
 
   const sc = $('schedule');
@@ -705,7 +731,7 @@ function renderDrawer(links) {
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
   body.push(h('div', { class: 'dr-group' }, '設定'),
     h('div', { class: 'dr-list' },
-      item('すべて更新', () => { openDrawer(false); S.health = S.news = S.companies = null; S.x = null; load(S.tab, true); }),
+      item('すべて更新', () => { openDrawer(false); S.fresh = {}; S.homeFresh = false; load(S.tab, true); }),
       item('合言葉を入れ直す', () => { openDrawer(false); logout(''); })));
   $('drBody').replaceChildren(...body);
 }
@@ -806,7 +832,7 @@ $('shSave').onclick = async () => {
   try {
     const health = await api('saveHealth', v);
     if (S.home) { S.home.health = Object.assign(S.home.health || {}, health); LS.set('home', S.home); }
-    S.health = health;
+    S.health = health; LS.set('c.health', health);
     renderCheckin(); if (S.tab === 'log') renderLog();
     toast('保存しました'); nextStep();
   } catch (e) { toast('保存できませんでした'); }
@@ -815,7 +841,7 @@ $('shSave').onclick = async () => {
 
 /* ───────── 起動 ───────── */
 function logout(msg) {
-  cfg.key = ''; LS.set('cfg', cfg); LS.del('home');
+  cfg.key = ''; LS.set('cfg', cfg); ['home', 'c.health', 'c.news', 'c.companies', 'c.x'].forEach(k => LS.del(k));
   $('app').classList.add('hidden'); $('login').classList.remove('hidden');
   $('urlField').classList.toggle('hidden', !!IS_GAS);
   $('apiUrl').value = cfg.url || ''; $('loginErr').textContent = msg || '';
