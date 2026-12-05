@@ -529,6 +529,8 @@ function streakDays(hist) {
 function renderTodos() {
   const list = (S.home && S.home.todos) || [];
   $('todoCount').textContent = list.length ? list.length + '件' : '';
+  // ホーム画面のアイコンに残りの数（対応端末だけ。非対応なら何もしない）
+  try { if (navigator.setAppBadge) (list.length ? navigator.setAppBadge(list.length) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
   $('todos').replaceChildren(...(list.length ? list.map(t => {
     const b = h('button', { class: 'chk', onclick: async () => {
       b.classList.add('on'); b.disabled = true;
