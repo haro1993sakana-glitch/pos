@@ -548,7 +548,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 
     <!-- キャリア -->
     <section class="view" data-view="career">
-      <p class="lead">仕事の意思決定・成果・数字を雑に話すと、STAR（課題・アクション・数値結果・スキル）に整えて「キャリアログ」（非公開）に保存します。社名・顧客名は伏せて話してください（Gemini の無料枠に送るため）。</p>
+      <p class="lead">仕事の意思決定・成果・数字を雑に話すと、そのまま「キャリアログ」（非公開）に保存します。AI（Gemini）には送りません。STARへの整理と職務経歴書への反映は Claude Code の /career が行います。</p>
       <div class="card" id="careerIn"></div>
       <div id="careerResult"></div>
       <div class="seg" id="careerSeg" style="grid-template-columns:1fr 1fr;margin-top:22px"><button data-m="log" class="on">実績ログ</button><button data-m="resume">職務経歴書</button></div>
@@ -608,7 +608,8 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
   <button class="fab" id="fab" aria-label="話して記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>話す</button>
   <div class="talk" id="talk" role="dialog" aria-modal="true"><div class="scr" id="talkScrim"></div><div class="pan">
     <div class="row" style="margin-bottom:6px"><b>話して記録</b><button class="icon-btn" id="talkClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <p class="muted" style="margin:0 0 10px;font-size:12px;line-height:1.6">したこと・これからやること・食事や運動・気力や体調・仕事の振り返り・家族のことを、まとめて話してOK。AIが行動ログ／タスク／健康／キャリア／家族メモに仕分けます。社名や顧客名は伏せてください。</p>
+    <div class="seg" id="talkMode" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><button data-m="auto" class="on">自動で仕分け</button><button data-m="career">キャリア（AIなし）</button></div>
+    <p class="muted" id="talkHint" style="margin:0 0 10px;font-size:12px;line-height:1.6"></p>
     <div id="talkBox"></div><div class="talk-out" id="talkOut"></div>
   </div></div>
 </div>
@@ -1380,19 +1381,18 @@ $('mealsRegen').onclick = async () => {
 let careerBox = null;
 function renderCareer() {
   if (!careerBox) {
-    careerBox = voiceBox({ placeholder: '例）今月、エージェント向けの求人情報の出し方を変えた。推薦が先月の1.4倍に。選考の連絡ルールも統一した…', sendLabel: 'STARで保存', rows: 4,
+    careerBox = voiceBox({ placeholder: '例）今月、エージェント向けの求人情報の出し方を変えた。推薦が先月の1.4倍に。選考の連絡ルールも統一した…', sendLabel: 'そのまま保存', rows: 4,
       onSend: async (text, box) => {
-        box.busy(true, 'Gemini が整理しています（20秒ほど）…');
+        box.busy(true, '保存しています…');
         try {
           const r = await api('careerAdd', { text });
           box.clear(); S.fresh.career = false; S.career = null;
           $('careerResult').replaceChildren(h('div', { class: 'card', style: 'margin-top:12px' },
             h('div', { class: 'row' }, h('span', { class: 'pill green' }, '保存しました'), h('span', { class: 'spacer' }), h('span', { class: 'muted' }, r.kind)),
             h('div', { class: 'ct', style: 'font-weight:700;margin-top:8px' }, r.title),
-            starBlock(r.situation, r.action, r.result),
-            h('div', { class: 'pills', style: 'display:flex;gap:4px;flex-wrap:wrap;margin-top:8px' }, ...(r.skills || []).map(x => h('span', { class: 'pill blue' }, x)))));
+            h('div', { class: 'muted', style: 'font-size:13px;margin-top:6px;line-height:1.6' }, 'AIには送っていません。STARへの整理は Claude Code で /career を実行したときに行います。')));
           load('career', true);
-        } catch (e) { toast(/10文字|404/.test(e.message) ? (/404/.test(e.message) ? 'キャリアログに接続されていません' : e.message) : '保存できませんでした'); }
+        } catch (e) { toast(/5文字|404/.test(e.message) ? (/404/.test(e.message) ? 'キャリアログに接続されていません' : e.message) : '保存できませんでした'); }
         finally { box.busy(false); }
       } });
     $('careerIn').append(careerBox.el);
@@ -1915,7 +1915,7 @@ function openTalk() {
       onSend: async (text, b) => {
         b.busy(true, 'AIが仕分けています…');
         try {
-          const r = await api('inbox', { text });
+          const r = await api('inbox', { text, mode: S.talkMode || 'auto' });
           const warn = (r.warn || []).length ? '\n⚠ ' + r.warn.join('\n⚠ ') : '';
           if (!r.saved.length) { $('talkOut').textContent = r.text + warn; return; }
           b.clear();
@@ -1929,11 +1929,21 @@ function openTalk() {
       } });
     $('talkBox').append(talkBox.el);
   }
-  $('talkOut').textContent = '';
+  $('talkOut').textContent = ''; setTalkMode(S.talkMode || 'auto');
   $('talk').classList.add('on'); $('fab').classList.add('hidden');
   const mic = talkBox.el.querySelector('.mic');
   if (SR && mic && !mic.classList.contains('on')) mic.click();
 }
+const TALK_HINT = {
+  auto: 'したこと・これからやること・食事や運動・気力や体調・家族のことを、まとめて話してOK。AIが行動ログ／タスク／健康／家族メモに仕分けます。仕事の実績は右の「キャリア」へ（社名・顧客名・社内の数字はこちらでは話さない）。',
+  career: '仕事の実績・意思決定・数字をそのまま話してください。AIには送らず、キャリアログ（非公開）にそのまま保存します。整理は /career で。',
+};
+function setTalkMode(m) {
+  S.talkMode = m;
+  document.querySelectorAll('#talkMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('talkHint').textContent = TALK_HINT[m];
+}
+document.querySelectorAll('#talkMode button').forEach(b => b.onclick = () => setTalkMode(b.dataset.m));
 function closeTalk() {
   const mic = talkBox && talkBox.el.querySelector('.mic.on'); if (mic) mic.click();
   $('talk').classList.remove('on'); $('fab').classList.toggle('hidden', S.tab === 'sec');
