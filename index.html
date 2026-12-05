@@ -285,6 +285,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
     <section class="view on" data-view="home">
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
       <div class="card wx hidden" id="wx"></div>
+      <div class="card hidden" id="doneCard" style="margin:-4px 0 14px"></div>
       <div class="quick" id="quick"></div>
 
       <div class="card">
@@ -581,6 +582,21 @@ $('todoForm').onsubmit = async e => {
   catch (err) { $('todoIn').value = v; toast(/まで/.test(err.message) ? err.message : '追加できませんでした'); }
 };
 
+function renderDoneCard(list) {
+  const seen = LS.get('seenDone', []);
+  const fresh = list.filter(c => !seen.includes(c.id));
+  $('doneCard').classList.toggle('hidden', !fresh.length);
+  if (!fresh.length) return;
+  const close = h('button', { class: 'more', 'aria-label': '閉じる', onclick: () => {
+    LS.set('seenDone', [...seen, ...fresh.map(c => c.id)].slice(-50)); $('doneCard').classList.add('hidden');
+  } }, '閉じる');
+  $('doneCard').replaceChildren(
+    h('div', { class: 'row' }, h('b', { style: 'flex:1' }, '深掘りが終わりました'), close),
+    ...fresh.map(c => h('div', { class: 'row', style: 'margin-top:10px' },
+      h('span', { style: 'flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, c.name),
+      h('button', { class: 'btn sm primary', onclick: () => openDoc(c) }, '読む'))));
+}
+
 function renderWeather(w) {
   $('wx').classList.toggle('hidden', !w);
   if (!w) return;
@@ -597,6 +613,7 @@ function renderHome() {
   renderQuick(d.links || []);
   renderWeather(d.weather);
   renderTodos();
+  renderDoneCard(d.doneRecent || []);
   renderCheckin();
 
   const sc = $('schedule');
@@ -618,7 +635,7 @@ function renderHome() {
     : [h('div', { class: 'card co' }, h('div', { class: 'empty' }, '今日の候補はまだありません'))]));
 
   const xn = d.xCount;
-  $('xSummary').textContent = xn == null ? 'X投稿予約がまだつながっていません' : xn ? '未投稿の案が ' + xn + ' 件' : '案はありません（Claude Code で /x）';
+  $('xSummary').textContent = xn == null ? 'X投稿予約がまだつながっていません' : xn ? (d.xToday ? '今日出す案が ' + d.xToday + ' 件（未投稿 ' + xn + ' 件）' : '未投稿の案が ' + xn + ' 件') : '案はありません（Claude Code で /x）';
   $('xBadge').textContent = xn || ''; $('xBadge').classList.toggle('hidden', !xn);
   renderDrawer(d.links || []);
 }
@@ -652,14 +669,37 @@ function toggleSave(n, btn) {
   if (S.tab === 'news') renderCats();
   if (!on && S.tab === 'news' && S.newsCat === 'あとで読む') renderNews();
 }
+const ICON_CO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M15 9h3a2 2 0 0 1 2 2v10M8 7h3M8 11h3M8 15h3M2 21h20"/></svg>';
+/** 見出しの先頭から社名らしきところを推測（「〇〇、」「〇〇が」など）。確認の入力欄に最初から入れておくだけ */
+function guessCompany(title) {
+  const m = title.replace(/^[【\[［(（][^】\]］)）]*[】\]］)）]\s*/, '').match(/^(.{2,20}?)(?:、|，|が|は|の|と|\s|：|:)/);
+  return m ? m[1] : '';
+}
+async function addCompany(n, btn) {
+  const name = prompt('企業候補に追加する企業名（深掘り対象として入ります）\n\n' + n.title, guessCompany(n.title));
+  if (name == null || !name.trim()) return;
+  btn.disabled = true;
+  try {
+    const r = await api('addCompany', { name: name.trim(), title: n.title, link: n.link });
+    btn.classList.add('on'); S.companies = null; S.companiesDone = null; S.fresh.companies = false;
+    toast(r.created ? '企業候補に追加しました' : 'すでに候補にあったので深掘り対象にしました');
+  } catch (e) { toast('追加できませんでした'); }
+  finally { btn.disabled = false; }
+}
 function newsRow(n, i) {
   const sv = h('button', { class: 'sv' + (isSaved(n) ? ' on' : ''), 'aria-label': 'あとで読む',
     onclick: e => { e.preventDefault(); e.stopPropagation(); toggleSave(n, sv); } });
   sv.innerHTML = ICON_SAVE;
+  // ニュースタブだけ「企業候補に追加」も出す（ホームのピックアップは番号付きで i がある）
+  let co = null;
+  if (!i) {
+    co = h('button', { class: 'sv', 'aria-label': '企業候補に追加', onclick: e => { e.preventDefault(); e.stopPropagation(); addCompany(n, co); } });
+    co.innerHTML = ICON_CO;
+  }
   return h('a', { class: 'news', href: n.link, target: '_blank', rel: 'noopener' },
     i ? h('span', { class: 'n' }, i) : null,
     h('div', null, h('div', { class: 'tt' }, n.title), h('div', { class: 'meta' }, [n.cat, n.source, ago(n.ts)].filter(Boolean).join(' · '))),
-    sv);
+    co, sv);
 }
 
 function companyCard(c, compact) {
@@ -904,8 +944,20 @@ function renderX() {
       S.home && S.home.xCount == null ? 'X投稿予約がまだつながっていません。手順書 setup_phase5.md の Step 5 を行ってください。' : '案はありません。Claude Code で「/x」と頼むと作ります。')));
     return;
   }
-  $('xlist').replaceChildren(...list.map(x => {
-    const card = h('div', { class: 'card xcard' },
+  // 今日出す（予定日が今日）→ 出し忘れ（過ぎている）→ これから・日時未定 の順にまとめる
+  const td = todayStr();
+  const groups = [
+    ['今日出す', list.filter(x => x.date === td)],
+    ['出し忘れ（予定日を過ぎています）', list.filter(x => x.date && x.date < td)],
+    ['これから', list.filter(x => !x.date || x.date > td)],
+  ].filter(g => g[1].length);
+  $('xlist').replaceChildren(...groups.flatMap(([label, items]) => [
+    h('div', { class: 'muted', style: 'font-size:12px;font-weight:800;margin:4px 4px 8px' + (label === '今日出す' ? ';color:var(--accent)' : '') }, label + '（' + items.length + '）'),
+    ...items.map(x => xCard(x, label === '今日出す'))]));
+}
+function xCard(x, today) {
+  {
+    const card = h('div', { class: 'card xcard', style: today ? 'border:1.5px solid var(--accent)' : null },
       h('div', { class: 'row' }, h('span', { class: 'muted', style: 'font-weight:700' }, x.when || '日時未定'), x.hook ? h('span', { class: 'tag' }, x.hook) : null, h('span', { class: 'spacer' }), h('span', { class: 'muted' }, (x.text || '').length + '字')),
       h('div', { class: 'txt' }, x.text),
       h('div', { class: 'acts' },
@@ -913,13 +965,14 @@ function renderX() {
         h('button', { class: 'btn', onclick: () => setX(x, '投稿済み', card) }, '投稿した'),
         h('button', { class: 'btn', onclick: () => setX(x, '却下', card) }, '却下')));
     return card;
-  }));
+  }
 }
 async function setX(x, status, card) {
   try {
     await api('setX', { id: x.id, status }); card.remove(); S.x = S.x.filter(y => y !== x);
     if (S.home) { S.home.xCount = S.x.length; LS.set('home', S.home); $('xBadge').textContent = S.x.length || ''; $('xBadge').classList.toggle('hidden', !S.x.length); }
-    toast(status + 'にしました'); if (!S.x.length) renderX();
+    if (S.home) { S.home.xToday = S.x.filter(y => y.date && y.date <= todayStr()).length; LS.set('home', S.home); }
+    toast(status + 'にしました'); renderX();
   } catch (e) { toast('失敗しました'); }
 }
 
