@@ -106,6 +106,20 @@ main{max-width:640px;margin:0 auto;padding:8px 14px calc(var(--tab) + var(--safe
 .news .n{font-size:13px;font-weight:800;color:var(--accent);width:18px;flex:none;padding-top:1px}
 .news .tt{font-weight:700;font-size:15px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .news .meta{font-size:12px;color:var(--sub);margin-top:4px}
+.news>div{flex:1;min-width:0}
+.news .sv{flex:none;width:34px;height:34px;margin:-4px -6px 0 0;display:grid;place-items:center;color:var(--sub);border-radius:10px}
+.news .sv svg{width:20px;height:20px}
+.news .sv.on{color:var(--accent)}
+.news .sv.on svg{fill:currentColor}
+.cats{display:flex;gap:8px;overflow-x:auto;margin:2px -14px 12px;padding:0 14px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats .chip{flex:none;height:34px;font-size:13px}
+.ptr{position:fixed;left:50%;top:calc(var(--safe-t) + 52px);z-index:30;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:var(--surface);
+  box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;color:var(--accent);opacity:0;transform:translateY(-40px);pointer-events:none}
+.ptr svg{width:20px;height:20px}
+.ptr.go svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.streak{margin-left:8px;font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:99px}
 .feed .news{padding:15px 0}
 
 .hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 8px;scrollbar-width:none}
@@ -247,7 +261,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
       <div class="quick" id="quick"></div>
 
       <div class="card">
-        <div class="ci-head"><b>今日の記録</b><span class="muted" id="ciCount">0 / 4</span></div>
+        <div class="ci-head"><b>今日の記録<span class="streak hidden" id="streak"></span></b><span class="muted" id="ciCount">0 / 4</span></div>
         <div class="ci-prog"><i id="ciBar" style="width:0"></i></div>
         <div class="ci-grid" id="ciGrid"></div>
         <button class="btn primary block ci-cta" id="ciNext">記録する</button>
@@ -287,6 +301,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
 
     <!-- ニュース -->
     <section class="view" data-view="news">
+      <div class="cats" id="cats"></div>
       <div class="card feed" id="feed"><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div>
     </section>
 
@@ -329,6 +344,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></div>
 
 <script>
 /* ───────── 接続 ───────── */
@@ -385,7 +401,7 @@ const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
-const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home' };
+const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて' };
 const TITLES = { home: 'ホーム', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
 
 /* ───────── タブ ───────── */
@@ -416,6 +432,27 @@ async function load(tab, force) {
 }
 $('refreshBtn').onclick = () => load(S.tab, true);
 
+/* 引っ張って更新（画面の一番上で下に引く） */
+(function () {
+  const ptr = $('ptr'); let y0 = null, dy = 0;
+  const blocked = () => document.querySelector('.drawer.on, .sheet.on') || !$('app') || $('app').classList.contains('hidden');
+  document.addEventListener('touchstart', e => { y0 = (scrollY <= 0 && !blocked()) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    const p = Math.min(dy, 110);
+    ptr.style.opacity = Math.min(1, p / 70); ptr.style.transform = 'translateY(' + (p * .6 - 40) + 'px) rotate(' + p * 3 + 'deg)';
+  }, { passive: true });
+  document.addEventListener('touchend', async () => {
+    if (y0 == null) return; y0 = null;
+    if (dy < 70) { ptr.style.opacity = 0; ptr.style.transform = ''; return; }
+    ptr.classList.add('go'); ptr.style.transform = 'translateY(20px)';
+    if (S.tab === 'home') S.homeFresh = false;
+    await load(S.tab, true);
+    ptr.classList.remove('go'); ptr.style.opacity = 0; ptr.style.transform = '';
+  });
+})();
+
 /* ───────── ホーム ───────── */
 function greeting(hr) { return hr < 5 ? '夜更かしですね' : hr < 11 ? 'おはようございます' : hr < 17 ? 'こんにちは' : 'おつかれさまです'; }
 
@@ -433,6 +470,8 @@ function renderCheckin() {
   const t = (S.home && S.home.health && S.home.health.today) || {};
   const items = ciItems(t), done = items.filter(i => i.done).length;
   $('ciCount').textContent = done + ' / 4';
+  const st = streakDays((S.home && S.home.health && S.home.health.history) || []);
+  $('streak').textContent = st + '日連続'; $('streak').classList.toggle('hidden', st < 2);
   $('ciBar').style.width = (done / 4 * 100) + '%';
   $('ciGrid').replaceChildren(...items.map(i => h('button', { class: 'tile' + (i.done ? ' done' : ''), onclick: () => openFlow(i.id, false) },
     h('span', { class: 'k' }, i.k), h('span', { class: 'v' + (i.done ? '' : ' none') }, i.v), i.sub ? h('span', { class: 'muted' }, i.sub) : null)));
@@ -442,6 +481,18 @@ function renderCheckin() {
   $('ciNext').style.opacity = next ? 1 : .55;
 }
 $('ciNext').onclick = () => openFlow(null, true);
+
+/** 何か1つでも記録した日が、今日（今日が未記録なら昨日）から何日続いているか */
+function streakDays(hist) {
+  const has = new Set(hist.filter(x => x.sleep != null || x.weight != null || (x.exercise || []).length || x.breakfast || x.lunch || x.dinner).map(x => x.date));
+  const d = new Date(); if (!has.has(todayStr())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (;;) {
+    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (!has.has(k)) return n;
+    n++; d.setDate(d.getDate() - 1);
+  }
+}
 
 function renderHome() {
   const d = S.home; if (!d) return;
@@ -490,10 +541,27 @@ function renderQuick(links) {
   }));
 }
 
+const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+function savedNews() { return LS.get('saved', []); }
+function isSaved(n) { return savedNews().some(x => x.link === n.link); }
+function toggleSave(n, btn) {
+  let list = savedNews();
+  const on = !list.some(x => x.link === n.link);
+  list = on ? [{ title: n.title, source: n.source, link: n.link, ts: n.ts, cat: n.cat || '' }, ...list].slice(0, 100) : list.filter(x => x.link !== n.link);
+  LS.set('saved', list);
+  btn.classList.toggle('on', on);
+  toast(on ? 'あとで読むに保存しました' : '保存を外しました');
+  if (S.tab === 'news') renderCats();
+  if (!on && S.tab === 'news' && S.newsCat === 'あとで読む') renderNews();
+}
 function newsRow(n, i) {
+  const sv = h('button', { class: 'sv' + (isSaved(n) ? ' on' : ''), 'aria-label': 'あとで読む',
+    onclick: e => { e.preventDefault(); e.stopPropagation(); toggleSave(n, sv); } });
+  sv.innerHTML = ICON_SAVE;
   return h('a', { class: 'news', href: n.link, target: '_blank', rel: 'noopener' },
     i ? h('span', { class: 'n' }, i) : null,
-    h('div', null, h('div', { class: 'tt' }, n.title), h('div', { class: 'meta' }, [n.source, ago(n.ts)].filter(Boolean).join(' · '))));
+    h('div', null, h('div', { class: 'tt' }, n.title), h('div', { class: 'meta' }, [n.cat, n.source, ago(n.ts)].filter(Boolean).join(' · '))),
+    sv);
 }
 
 function companyCard(c, compact) {
@@ -575,8 +643,19 @@ function drawLine(svg, days, vals) {
 }
 
 /* ───────── ニュース・企業・発信 ───────── */
+const NEWS_CATS = ['すべて', 'ビジネス', 'テック', 'スタートアップ', 'HR', 'あとで読む'];
+function renderCats() {
+  const nSaved = savedNews().length;
+  const cats = NEWS_CATS.filter(c => c === 'すべて' || c === 'あとで読む' || (S.news || []).some(n => n.cat === c));
+  $('cats').replaceChildren(...cats.map(c => h('button', { class: 'chip' + (S.newsCat === c ? ' on' : ''),
+    onclick: () => { S.newsCat = c; renderNews(); window.scrollTo({ top: 0 }); } }, c === 'あとで読む' && nSaved ? c + ' ' + nSaved : c)));
+}
 function renderNews() {
-  $('feed').replaceChildren(...(S.news.length ? S.news.map(n => newsRow(n)) : [h('div', { class: 'empty' }, 'ニュースを取得できませんでした')]));
+  renderCats();
+  const c = S.newsCat;
+  const list = c === 'あとで読む' ? savedNews() : c === 'すべて' ? S.news : S.news.filter(n => n.cat === c);
+  const empty = c === 'あとで読む' ? '保存した記事はありません。記事の右のしおりで保存できます' : 'ニュースを取得できませんでした';
+  $('feed').replaceChildren(...(list.length ? list.map(n => newsRow(n)) : [h('div', { class: 'empty' }, empty)]));
 }
 function renderCompanies() {
   $('companies').replaceChildren(...(S.companies.length ? S.companies.map(c => companyCard(c, false)) : [h('div', { class: 'card empty' }, '直近2週間の候補はありません')]));
