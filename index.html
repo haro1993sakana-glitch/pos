@@ -664,6 +664,8 @@ function renderLog() {
   if (slThis.length) notes.push('睡眠は平均 <b>' + avg(slThis).toFixed(1) + '時間</b>' + (slPrev.length ? '（先週比 ' + ((avg(slThis) - avg(slPrev)) >= 0 ? '+' : '') + (avg(slThis) - avg(slPrev)).toFixed(1) + '）' : ''));
   notes.push('全部記録できた日は <b>' + full + ' / 7日</b>');
   if (d.goal && ws.length) { const gap = ws[ws.length - 1] - d.goal; notes.push('目標 ' + d.goal + 'kg まで ' + (gap > 0 ? '<b>あと ' + gap.toFixed(1) + 'kg</b>' : '<b>達成中！</b>')); }
+  const bt = bedTarget(hist.filter(x => x.date >= days7(7)[6]));
+  if (bt) notes.push(bt.ok ? '就寝 <b>' + bt.now + '</b>ごろで7時間眠れています' : '就寝の目標 <b>' + bt.target + '</b>（いまは ' + bt.now + 'ごろ。まず30分だけ）');
   const tip = slThis.length && avg(slThis) < 6 ? '睡眠が短めの週。来週は就寝を30分早めるのを目標に。' : exW < 2 ? '運動が少なめ。来週は2日を目標に（ウォーキングでもOK）。' : full >= 5 ? 'よく続いています。この調子で。' : '';
   $('wkNote').innerHTML = notes.join('　') + (tip ? '<div class="muted" style="margin-top:4px">→ ' + tip + '</div>' : '');
   renderMeals(hist.filter(x => inW(x, wk0)));
@@ -705,6 +707,17 @@ $('goalBtn').onclick = async () => {
 };
 document.querySelectorAll('#range button').forEach(b => b.onclick = () => { S.range = Number(b.dataset.n); LS.set('range', S.range); renderLog(); });
 $('editToday').onclick = () => openFlow('sleep', false);
+
+function bedTarget(pairs) {
+  const toMin = (s, isBed) => { const [hh, mm] = s.split(':').map(Number); const m = hh * 60 + mm; return isBed && hh < 12 ? m + 1440 : m; };
+  const fmt = m => { m = ((Math.round(m / 15) * 15) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const ok = pairs.filter(p => p.bed && p.wake);
+  if (ok.length < 4) return null;
+  const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const B = med(ok.map(p => toMin(p.bed, true))), W = med(ok.map(p => toMin(p.wake, false))) + 1440, ideal = W - 420;
+  if (B - ideal <= 15) return { target: fmt(B), now: fmt(B), ok: true };
+  return { target: fmt(Math.max(ideal, B - 30)), now: fmt(B), ok: false };
+}
 
 function days7(skip) {
   const out = []; for (let i = skip; i < skip + 7; i++) { const dt = new Date(); dt.setDate(dt.getDate() - i); out.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0')); }
@@ -823,11 +836,33 @@ function renderDrawer(links) {
   ];
   Object.keys(groups).forEach(g => body.push(h('div', { class: 'dr-group' }, g),
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
+  body.push(h('div', { class: 'dr-group' }, 'ヘルプ'),
+    h('div', { class: 'dr-list' }, item('使い方・LINEのコマンド', () => renderHelp(links), '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, '設定'),
     h('div', { class: 'dr-list' },
       item('すべて更新', () => { openDrawer(false); S.fresh = {}; S.homeFresh = false; load(S.tab, true); }),
       item('合言葉を入れ直す', () => { openDrawer(false); logout(''); })));
   $('drBody').replaceChildren(...body);
+}
+
+const HELP = [
+  ['健康の記録', [['寝た 23:30／起きた 6:30', '睡眠（両方で時間を自動計算）'], ['体重 70.2', '体重'], ['目標 68', '目標体重（グラフに点線）'],
+    ['運動 ジム ラン', '運動（休みの日は「運動 休み」）'], ['朝 パン／昼 定食／夜 カレー', '食事。返信のボタンで自炊・外食も付けられる'],
+    ['（食事の写真）', '料理名とカロリーの目安を自動で記録'], ['記録', '今日の記録状況']]],
+  ['まとめ', [['今週', '1週間の睡眠・体重・運動・就寝の目標'], ['今月／先月', '月のまとめ'], ['天気', '今日の天気と傘・服装（18時以降は明日）']]],
+  ['やること', [['やる 牛乳買う', '追加（「買う 卵」でもOK）'], ['やること', '一覧'], ['済 1', '1番を完了（済 1 3 で複数）']]],
+  ['そのほか', [['ニュース', '今朝のニュース要約'], ['ごはん', '週末ごはん＆買い物リスト'], ['おでかけ', '今週末のおでかけ案'], ['ルール', '家庭ルール一覧'], ['残り', '今月のLINE送信数']]],
+  ['自動で届くもの', [['毎朝', '天気・予定・ニュース・昨日の記録・やること（1日は先月のまとめも）'], ['毎晩21時', '今日の記録・未記録・やること（日曜は週のまとめも）'],
+    ['木曜夜', '週末ごはん'], ['金曜夜', '週末おでかけ（天気を見て屋内／屋外）']]],
+];
+function renderHelp(links) {
+  const back = h('button', { class: 'dr-item', onclick: () => renderDrawer(links) }, '← メニューに戻る');
+  $('drBody').replaceChildren(h('div', { class: 'dr-list', style: 'margin-top:8px' }, back),
+    h('p', { class: 'muted', style: 'margin:14px 4px 0;font-size:13px' }, 'LINE に下の言葉を送ると動きます（返信は無料）。'),
+    ...HELP.flatMap(([g, rows]) => [h('div', { class: 'dr-group' }, g),
+      h('div', { class: 'dr-list' }, ...rows.map(([cmd, what]) => h('div', { class: 'dr-item', style: 'display:block;height:auto;padding:10px 14px' },
+        h('div', { style: 'font-weight:800' }, cmd), h('div', { class: 'muted', style: 'font-size:13px;margin-top:2px' }, what))))]));
+  $('drBody').scrollTop = 0;
 }
 
 /* ───────── 記録シート（1つずつ順番に） ───────── */
