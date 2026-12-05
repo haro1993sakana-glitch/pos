@@ -283,7 +283,7 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
 /* ───── Notion風（白・フラット・1pxの線） ───── */
 .card,.stat,.dr-list{background:var(--surface);border:1px solid var(--line);box-shadow:none}
 .card{padding:18px}
-main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
+main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 .sec{margin:30px 2px 10px}
 .sec h2{font-size:16px;font-weight:700;letter-spacing:.01em}
 .sec .more{color:var(--sub);font-weight:600}
@@ -321,7 +321,43 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
 .logo{background:var(--accent)}
 .wx.rain .a{color:var(--blue)}
 .switch.on{background:var(--ink)}
-.toast{background:var(--ink);color:#fff}
+.toast{background:var(--ink);color:#fff;white-space:normal;max-width:calc(100% - 40px);width:max-content;text-align:center;line-height:1.5}
+
+/* 話すボタン（どのタブからでも） */
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(var(--tab) + var(--safe-b) + 16px);z-index:40;height:52px;padding:0 20px 0 16px;border-radius:26px;
+  background:var(--accent);color:#fff;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(15,15,15,.2)}
+.fab svg{width:22px;height:22px}
+.fab:active{transform:scale(.96)}
+.talk{position:fixed;inset:0;z-index:52;display:none}
+.talk.on{display:block}
+.talk .scr{position:absolute;inset:0;background:rgba(15,15,15,.3)}
+.talk .pan{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:#fff;border-radius:16px 16px 0 0;border-top:1px solid var(--line);
+  padding:14px 18px calc(18px + var(--safe-b));max-height:85vh;overflow-y:auto}
+.talk .pan .row b{flex:1;font-size:17px}
+.talk-out{white-space:pre-wrap;font-size:14px;line-height:1.7;margin-top:8px}
+/* 今日のタイムライン */
+.tl .pill{margin-left:6px;height:20px;font-size:11px;vertical-align:1px}
+.tl li.now{padding:0;border-top:0;height:0;position:relative;margin:6px 0}
+.tl li.now::before{content:"";position:absolute;left:0;right:0;top:0;border-top:1.5px solid var(--red)}
+.tl li.now span{position:absolute;left:0;top:-9px;background:var(--surface);color:var(--red);font-size:11px;font-weight:700;padding:0 6px 0 0}
+/* ナレッジ */
+.know-rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.know-rel .muted{font-size:12px;font-weight:700;width:34px}
+.know-rel .chip{height:30px;padding:0 10px;font-size:13px}
+/* 非公開の記録 */
+.hm{position:fixed;inset:0;z-index:58;background:#fff;overflow-y:auto;padding:calc(var(--safe-t) + 6px) 18px calc(30px + var(--safe-b));display:none}
+.hm.on{display:block}
+.hm-in{max-width:560px;margin:0 auto}
+.hm-big{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;margin:2px 0 4px}
+.hm-big small{font-size:16px;font-weight:700;color:var(--sub);margin:0 8px 0 3px}
+.hm-ms{padding:11px 0;border-top:1px solid var(--line)}
+.hm-ms:first-child{border-top:0;padding-top:0}
+.hm-ms .bar{height:6px;background:var(--gray-bg);border-radius:3px;overflow:hidden;margin-top:7px}
+.hm-ms .bar i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .4s}
+.hm-sos{width:100%;height:54px;border-radius:10px;background:var(--red-bg);color:var(--red);font-weight:800;font-size:16px;border:1px solid #F3C9C7;margin:14px 0 4px}
+.hm-clock{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:36px 0 16px}
+.hm-tip p{margin:0 0 8px;line-height:1.75}
+.hm-tip div{padding-left:14px;text-indent:-14px;margin:4px 0;line-height:1.65}
 
 /* パステルのバッジ */
 .pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--gray-bg);color:var(--sub);font-variant-numeric:tabular-nums}
@@ -411,14 +447,14 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
   </div></header>
 
   <main>
-    <div class="seg hidden" id="infoSeg" style="grid-template-columns:repeat(3,1fr)"><button data-t="news">ニュース</button><button data-t="companies">企業</button><button data-t="post">発信</button></div>
+    <div class="seg hidden" id="infoSeg" style="grid-template-columns:repeat(4,1fr)"><button data-t="news">ニュース</button><button data-t="companies">企業</button><button data-t="know">ナレッジ</button><button data-t="post">発信</button></div>
     <!-- ホーム -->
     <section class="view on" data-view="home">
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
       <div class="card wx hidden" id="wx"></div>
       <div class="card hidden" id="doneCard" style="margin:-4px 0 14px"></div>
       <div class="inputs">
-        <button class="card inbtn" id="voiceBtn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>話して記録</b><small>やること・筋トレ・食事</small></span></button>
+        <button class="card inbtn" id="voiceBtn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>話して記録</b><small>AIが自動で仕分け</small></span></button>
         <label class="card inbtn" for="photoIn"><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>食事の写真</b><small>撮る・選ぶ</small></span></label>
         <input type="file" id="photoIn" accept="image/*" hidden>
       </div>
@@ -437,9 +473,9 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
       </div>
 
       <div class="sec"><h2>週末ごはん</h2><button class="more" id="mealsRegen">作り直す</button></div>
-      <div class="card" id="meals"><div class="sk" style="width:60%"></div></div>
+      <div class="card" id="mealsPlan"><div class="sk" style="width:60%"></div></div>
 
-      <div class="sec"><h2>今日の予定</h2><button class="more" id="weekBtn">1週間</button></div>
+      <div class="sec"><h2>今日のタイムライン</h2><button class="more" id="weekBtn">1週間の予定</button></div>
       <div class="card"><ul class="tl" id="schedule"><li><div class="sk" style="width:70%"></div></li></ul></div>
 
       <div class="sec"><h2>家庭ルール</h2></div>
@@ -523,6 +559,12 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
       <p class="muted" style="margin:0 4px 12px">「Xで開く」で本文入りの投稿画面が開きます（自分で投稿するので無料）。</p>
       <div id="xlist"></div>
     </section>
+    <!-- ナレッジ -->
+    <section class="view" data-view="know">
+      <div class="seg" id="knowSeg" style="grid-template-columns:repeat(4,1fr);margin-top:4px"></div>
+      <p class="muted" style="margin:6px 4px 12px;font-size:13px">企業・人・業界・職種が Notion のリレーションでつながっています。開くと図解と、つながっている先に飛べます。</p>
+      <div id="knowList"></div>
+    </section>
   </main>
 
   <nav class="tabs"><div class="tabs-in">
@@ -533,6 +575,13 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
     <button class="tab" data-tab="ent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3.5" width="7" height="17" rx="1.5"/><rect x="13" y="3.5" width="7" height="17" rx="1.5"/><path d="M6.5 8h2M15.5 8h2" stroke-linecap="round"/></svg>エンタメ</button>
     <button class="tab" data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>情報<span class="badge hidden" id="xBadge"></span></button>
   </div></nav>
+
+  <button class="fab" id="fab" aria-label="話して記録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>話す</button>
+  <div class="talk" id="talk" role="dialog" aria-modal="true"><div class="scr" id="talkScrim"></div><div class="pan">
+    <div class="row" style="margin-bottom:6px"><b>話して記録</b><button class="icon-btn" id="talkClose" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" style="margin:0 0 10px;font-size:12px;line-height:1.6">したこと・これからやること・食事や運動・気力や体調・仕事の振り返り・家族のことを、まとめて話してOK。AIが行動ログ／タスク／健康／キャリア／家族メモに仕分けます。社名や顧客名は伏せてください。</p>
+    <div id="talkBox"></div><div class="talk-out" id="talkOut"></div>
+  </div></div>
 </div>
 
 <!-- メニュー -->
@@ -556,6 +605,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 32px)}
   <div class="rd-body" id="rdBody"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="hm" id="hm"></div>
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></div>
 
 <script>
@@ -593,7 +643,7 @@ function h(tag, attrs, ...kids) {
 }
 function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
 let toastT;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 1800); }
 function ago(ts) {
   const m = Math.round((Date.now() - ts) / 60000);
   if (m < 60) return m <= 1 ? 'たった今' : m + '分前';
@@ -614,13 +664,14 @@ function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
-const TITLES = { home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
+const TITLES = { home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', know: 'ナレッジ', post: '発信' };
 
 /* ───────── タブ ───────── */
-const INFO_TABS = ['news', 'companies', 'post'];
+const INFO_TABS = ['news', 'companies', 'know', 'post'];
 function go(tab) {
   if (tab === 'info') tab = LS.get('infoLast', 'news');
   S.tab = tab;
+  $('fab').classList.toggle('hidden', tab === 'sec' || $('talk').classList.contains('on'));
   const info = INFO_TABS.includes(tab);
   if (info) LS.set('infoLast', tab);
   $('infoSeg').classList.toggle('hidden', !info);
@@ -639,6 +690,7 @@ window.addEventListener('scroll', () => $('top').classList.toggle('scrolled', sc
 const TAB_DATA = {
   career: { key: 'career', noLS: true, skel: true, fetch: () => api('careerList'), render: () => renderCareer() },
   ent: { key: 'ent', skel: true, fetch: () => api('entList'), render: () => renderEnt() },
+  know: { key: 'know', skel: true, fetch: () => api('know'), render: () => renderKnow() },
   log: { key: 'health', fetch: () => api('health'), render: () => renderLog() },
   news: { key: 'news', fetch: f => api('news', { refresh: !!f }), render: () => renderNews() },
   companies: { key: 'companies', fetch: () => api('growth'), render: () => renderCompanies() },
@@ -771,7 +823,6 @@ function renderTodos() {
   $('todos').replaceChildren(...(kids.length ? kids : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
 }
 $('weekBtn').onclick = () => openWeek();
-$('voiceBtn').onclick = () => openVoiceLog();
 $('todoForm').onsubmit = async e => {
   e.preventDefault();
   const v = $('todoIn').value.trim(); if (!v) return;
@@ -815,10 +866,7 @@ function renderHome() {
   renderDoneCard(d.doneRecent || []);
   renderCheckin();
 
-  const sc = $('schedule');
-  sc.replaceChildren(...(d.schedule.length ? d.schedule.map(ev => h('li', null,
-    h('div', { class: 't' }, ev.allDay ? '終日' : ev.start, ev.allDay ? null : h('small', null, ev.end)),
-    h('div', null, ev.title))) : [h('li', { class: 'empty' }, '予定はありません')]));
+  renderTimeline(d);
 
   const key = 'rules.' + todayStr(), checked = LS.get(key, {});
   const rules = [...d.rules.morning.map(r => ['朝', r]), ...d.rules.night.map(r => ['夜', r])];
@@ -1259,7 +1307,7 @@ function voiceBox(o) {
 
 /* ───────── 週末ごはん（ホーム） ───────── */
 function renderMealsPlan(plan) {
-  const box = $('meals');
+  const box = $('mealsPlan');
   if (!plan || !plan.days) {
     box.replaceChildren(h('div', { class: 'empty' }, '木曜20時に届きます。今すぐ作るなら右上の「作り直す」'));
     return;
@@ -1478,27 +1526,6 @@ async function sendChat(text, box) {
   }
 }
 $('chatClear').onclick = () => { if (!confirm('会話を消しますか？')) return; S.chat = []; LS.set('chat', []); renderChat(); };
-
-/* 話して記録（やること・ジム・食事・体重をまとめて） */
-function openVoiceLog() {
-  const box = voiceBox({
-    placeholder: '例）ベンチプレス60キロ10回3セット、スクワット80キロ8回。お昼は定食。あと牛乳を買う',
-    sendLabel: '記録する', rows: 4,
-    onSend: async (text, b) => {
-      b.busy(true, '仕分けています…');
-      try {
-        const r = await api('voice', { text });
-        b.clear(); result.textContent = r.text; result.classList.remove('hidden');
-        S.homeFresh = false; load('home', true);
-        if (r.idea) result.textContent += '\n\n→ 企業タブの「壁打ち」で送るとレポートにできます';
-      } catch (e) { toast('記録できませんでした'); }
-      finally { b.busy(false); }
-    } });
-  const result = h('div', { class: 'card hidden', style: 'white-space:pre-wrap;margin-top:12px;font-size:14px;line-height:1.7' });
-  return openPanel('話して記録', null, async () => [
-    h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:13px;line-height:1.6' }, 'やること・筋トレ（種目・重さ・回数）・食事・体重を、まとめて話してOK。Gemini が仕分けて記録します。仕事の機密は話さないでください。'),
-    h('div', { class: 'card' }, box.el), result]);
-}
 
 /* 食事の写真（スマホ側で小さくしてから送る） */
 function fileToJpeg(file, max) {
@@ -1745,6 +1772,222 @@ $('shSave').onclick = async () => {
 };
 
 /* ───────── 起動 ───────── */
+/* ───────── 今日のタイムライン（予定＋実績） ───────── */
+const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+function renderTimeline(d) {
+  const ev = d.schedule || [], acts = d.acts || [];
+  const tag = { ev: ['', '予定'], act: ['green', '実績'], plan: ['blue', 'これから'] };
+  const allDay = ev.filter(e => e.allDay).map(e => h('li', null, h('div', { class: 't' }, '終日'), h('div', null, e.title, h('span', { class: 'pill' }, '予定'))));
+  const items = [...ev.filter(e => !e.allDay).map(e => ({ t: e.start, end: e.end, x: e.title, k: 'ev' })),
+    ...acts.map(a => ({ t: a.time, x: a.text, k: a.kind === 'これから' ? 'plan' : 'act' }))]
+    .sort((a, b) => (a.t || '') < (b.t || '') ? -1 : (a.t || '') > (b.t || '') ? 1 : 0);
+  const nowS = hhmm(new Date()), rows = [];
+  const nowRow = () => h('li', { class: 'now' }, h('span', null, 'いま ' + nowS));
+  let put = false;
+  items.forEach(it => {
+    if (!put && it.t > nowS) { rows.push(nowRow()); put = true; }
+    rows.push(h('li', null, h('div', { class: 't' }, it.t || '—', it.end ? h('small', null, it.end) : null),
+      h('div', null, it.x, h('span', { class: 'pill ' + tag[it.k][0] }, tag[it.k][1]))));
+  });
+  if (items.length && !put) rows.push(nowRow());
+  $('schedule').replaceChildren(...(allDay.length + rows.length ? [...allDay, ...rows]
+    : [h('li', { class: 'empty' }, '予定も記録もまだありません。右下の「話す」で「〇〇した」と話すと、ここに時刻つきで並びます')]));
+}
+
+/* ───────── 🎤 話す（どのタブからでも・AIが自動で仕分け） ───────── */
+const joinJa = a => a.length <= 2 ? a.join('と') : a.slice(0, -1).join('・') + 'と' + a[a.length - 1];
+let talkBox = null;
+function openTalk() {
+  if (!talkBox) {
+    talkBox = voiceBox({ placeholder: '例）9時から会議でA案を通した。気力は3。帰りに牛乳を買う。娘がシールを欲しがってた', sendLabel: '記録する', rows: 3,
+      onSend: async (text, b) => {
+        b.busy(true, 'AIが仕分けています…');
+        try {
+          const r = await api('inbox', { text });
+          const warn = (r.warn || []).length ? '\n⚠ ' + r.warn.join('\n⚠ ') : '';
+          if (!r.saved.length) { $('talkOut').textContent = r.text + warn; return; }
+          b.clear();
+          $('talkOut').textContent = r.text + warn + (r.idea ? '\n→ 新規事業の話は「情報 › 企業」の壁打ちへ' : '');
+          toast('✅ ' + joinJa(r.saved) + 'に記録しました', 3200);
+          if (S.home && r.acts) { S.home.acts = r.acts; LS.set('home', S.home); renderTimeline(S.home); }
+          S.homeFresh = false; if (S.tab === 'home') load('home', true);
+          if (r.saved.includes('キャリアログ')) { S.fresh.career = false; S.career = null; }
+        } catch (e) { toast('記録できませんでした'); $('talkOut').textContent = String(e.message || ''); }
+        finally { b.busy(false); }
+      } });
+    $('talkBox').append(talkBox.el);
+  }
+  $('talkOut').textContent = '';
+  $('talk').classList.add('on'); $('fab').classList.add('hidden');
+  const mic = talkBox.el.querySelector('.mic');
+  if (SR && mic && !mic.classList.contains('on')) mic.click();
+}
+function closeTalk() {
+  const mic = talkBox && talkBox.el.querySelector('.mic.on'); if (mic) mic.click();
+  $('talk').classList.remove('on'); $('fab').classList.toggle('hidden', S.tab === 'sec');
+}
+$('fab').onclick = openTalk; $('voiceBtn').onclick = openTalk;
+$('talkClose').onclick = closeTalk; $('talkScrim').onclick = closeTalk;
+
+/* ───────── ナレッジ（企業・人・業界・職種） ───────── */
+const KNOW_T = { co: '企業', pp: '人', ind: '業界', role: '職種' };
+const KNOW_EMPTY = { co: '深掘りが終わった企業がここに並びます（Claude Code で /research）', pp: 'Claude Code で「/research 人物 名前」を実行すると増えます', ind: '/research のたびに自動で増えていきます', role: '/research のたびに自動で増えていきます' };
+const nid = id => String(id).replace(/-/g, '');
+function knowIndex() { const m = {}; for (const t in KNOW_T) for (const it of (S.know && S.know[t]) || []) m[nid(it.id)] = { it, t }; return m; }
+function renderKnow() {
+  const k = S.know, t = S.knowT || LS.get('knowT', 'co');
+  $('knowSeg').replaceChildren(...Object.keys(KNOW_T).map(x => h('button', { class: x === t ? 'on' : '', onclick: () => { S.knowT = x; LS.set('knowT', x); renderKnow(); } },
+    KNOW_T[x] + (k && (k[x] || []).length ? ' ' + k[x].length : ''))));
+  if (!k) { $('knowList').replaceChildren(h('div', { class: 'card' }, ...skel())); return; }
+  const list = k[t] || [];
+  const rel = it => Object.entries(it.rel || {}).map(([x, ids]) => KNOW_T[x] + ' ' + ids.length).join('・');
+  $('knowList').replaceChildren(list.length ? h('div', { class: 'card' }, ...list.map(it => h('button', { class: 'lrow', onclick: () => openKnow(it) },
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'lt' }, it.name),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, [it.sub, rel(it)].filter(Boolean).join(' · '))),
+    h('span', { class: 'chev' }, '›')))) : h('div', { class: 'card' }, h('div', { class: 'empty' }, KNOW_EMPTY[t])));
+}
+function openKnow(it) {
+  return openPanel(it.name, it.url, async () => {
+    const idx = knowIndex(), groups = [];
+    for (const [t, ids] of Object.entries(it.rel || {})) {
+      const items = ids.map(id => idx[nid(id)]).filter(Boolean);
+      if (items.length) groups.push(h('div', { class: 'know-rel' }, h('span', { class: 'muted' }, KNOW_T[t]),
+        ...items.map(x => h('button', { class: 'chip', onclick: () => openKnow(x.it) }, x.it.name))));
+    }
+    const blocks = await api('doc', { id: it.id });
+    return [groups.length ? h('div', { class: 'card', style: 'padding:12px 14px;margin:4px 0 8px' }, ...groups) : null,
+      ...(blocks.length ? blocksToNodes(blocks) : [h('div', { class: 'empty' }, '本文がまだありません')])].filter(Boolean);
+  });
+}
+
+/* ───────── 非公開の画面（見出しを続けて5回タップ）。文言はサーバーから受け取る ───────── */
+const HM = { timer: null, sos: null, d: null };
+let tapN = 0, tapT = 0;
+$('title').addEventListener('click', () => {
+  const n = Date.now(); tapN = n - tapT < 650 ? tapN + 1 : 1; tapT = n;
+  if (tapN >= 5) { tapN = 0; hmOpen(); }
+});
+function hmClose() {
+  clearInterval(HM.timer); clearInterval(HM.sos); HM.timer = HM.sos = null; HM.d = null;
+  $('hm').classList.remove('on'); $('hm').replaceChildren();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hmClose(); });
+window.addEventListener('pagehide', hmClose);
+window.addEventListener('blur', () => { if (document.hidden) hmClose(); });
+async function hmOpen() {
+  $('hm').replaceChildren(h('div', { class: 'hm-in' }, h('div', { style: 'height:40px' }), ...skel()));
+  $('hm').classList.add('on');
+  try {
+    const d = await api('hm');
+    if (!$('hm').classList.contains('on')) return;
+    HM.d = d; hmRender();
+  } catch (e) { hmClose(); toast('読み込めませんでした'); }
+}
+function hmLeft(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const d = Math.floor(sec / 86400), hr = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return d ? d + '日' + (hr ? hr + '時間' : '') : hr ? hr + '時間' + m + '分' : m + '分' + (sec % 60) + '秒';
+}
+function hmLocal(iso) {
+  const t = iso ? new Date(iso) : new Date(), p = n => String(n).padStart(2, '0');
+  return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':' + p(t.getMinutes());
+}
+function hmRender() {
+  const d = HM.d, u = d.ui;
+  clearInterval(HM.timer); clearInterval(HM.sos); HM.timer = HM.sos = null;
+  const close = h('button', { class: 'icon-btn', 'aria-label': '閉じる', onclick: hmClose }); close.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const head = h('div', { class: 'row', style: 'margin:2px 0 12px' }, h('b', { style: 'flex:1;font-size:20px' }, u.title), close);
+
+  // 設定（開始日時・単価・本数）
+  const fStart = h('input', { class: 'inp', type: 'datetime-local', value: hmLocal(d.start) });
+  const num = v => h('input', { class: 'inp', type: 'number', inputmode: 'numeric', value: v });
+  const fPrice = num(d.price), fDay = num(d.perDay), fPack = num(d.perPack);
+  const field = (l, el) => h('div', { class: 'field', style: 'margin-bottom:10px' }, h('label', null, l), el);
+  const save = async () => {
+    const changed = !d.start || fStart.value !== hmLocal(d.start);
+    if (changed && !confirm(u.confirmStart)) return;
+    try {
+      HM.d = await api('hmSet', { start: changed && fStart.value ? new Date(fStart.value).toISOString() : null, price: fPrice.value, perDay: fDay.value, perPack: fPack.value });
+      if (HM.d) hmRender(); toast('保存しました');
+    } catch (e) { toast(e.message || '保存できませんでした'); }
+  };
+  const form = [field(u.setStart, fStart),
+    h('div', { style: 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px' }, field(u.price, fPrice), field(u.perDay, fDay), field(u.perPack, fPack)),
+    h('button', { class: 'btn primary block', onclick: save }, d.start ? '保存' : u.setStart)];
+
+  if (!d.start) {
+    $('hm').replaceChildren(h('div', { class: 'hm-in' }, head, h('p', { class: 'muted', style: 'line-height:1.7' }, u.empty), h('div', { class: 'card' }, ...form)));
+    return;
+  }
+
+  const big = h('div', { class: 'hm-big' }), sN = h('div', { class: 'v' }), sY = h('div', { class: 'v' });
+  const ms = d.milestones.map(m => {
+    const bar = h('i'), st = h('span', { class: 'pill' });
+    return { m, bar, st, row: h('div', { class: 'hm-ms' }, h('div', { class: 'row' }, h('b', { style: 'flex:1' }, m.label), st),
+      h('div', { class: 'muted', style: 'font-size:13px;line-height:1.55' }, m.desc), h('div', { class: 'bar' }, bar)) };
+  });
+  const tick = () => {
+    const sec = Math.max(0, Math.floor((Date.now() - new Date(d.start)) / 1000)), p = n => String(n).padStart(2, '0');
+    big.replaceChildren(String(Math.floor(sec / 86400)), h('small', null, '日'), p(Math.floor(sec % 86400 / 3600)) + ':' + p(Math.floor(sec % 3600 / 60)) + ':' + p(sec % 60));
+    const n = Math.floor(sec / 86400 * d.perDay);
+    sN.replaceChildren(n.toLocaleString(), h('small', null, '本'));
+    sY.replaceChildren(Math.floor(n * d.price / d.perPack).toLocaleString(), h('small', null, '円'));
+    let next = false;
+    ms.forEach(r => {
+      const goal = r.m.min * 60;
+      r.bar.style.width = Math.min(100, sec / goal * 100) + '%';
+      if (sec >= goal) { r.st.className = 'pill green'; r.st.textContent = '✓'; }
+      else if (!next) { next = true; r.st.className = 'pill blue'; r.st.textContent = u.next + ' ' + hmLeft(goal - sec); }
+      else { r.st.className = 'pill hidden'; }
+    });
+  };
+
+  const tipBox = h('div', { class: 'hm-tip' });
+  const more = h('button', { class: 'btn sm', onclick: () => loadTip(true) }, u.tipMore);
+  const showTip = t => tipBox.replaceChildren(h('p', null, t.good), ...(t.tips || []).map(x => h('div', null, '・' + x)));
+  const loadTip = async force => {
+    more.disabled = true; tipBox.replaceChildren(...skel());
+    try { const t = await api('hmTip', { force }); if (HM.d) showTip(t); }
+    catch (e) { tipBox.replaceChildren(h('div', { class: 'muted' }, '読み込めませんでした')); }
+    finally { more.disabled = false; }
+  };
+
+  const reset = h('button', { class: 'btn block', style: 'margin-top:10px', onclick: async () => {
+    if (!confirm(u.confirmReset)) return;
+    try { HM.d = await api('hmReset'); if (HM.d) hmRender(); } catch (e) { toast('できませんでした'); }
+  } }, u.reset);
+
+  $('hm').replaceChildren(h('div', { class: 'hm-in' }, head,
+    h('div', { class: 'muted', style: 'font-size:13px;font-weight:700' }, u.since), big,
+    h('div', { class: 'stats', style: 'margin-top:10px' }, h('div', { class: 'stat' }, h('div', { class: 'k' }, u.notSmoked), sN), h('div', { class: 'stat' }, h('div', { class: 'k' }, u.saved), sY)),
+    h('button', { class: 'hm-sos', onclick: hmSos }, u.sos),
+    h('div', { class: 'sec' }, h('h2', null, u.tipTitle), more), h('div', { class: 'card' }, tipBox),
+    h('div', { class: 'sec' }, h('h2', null, u.milestones)), h('div', { class: 'card' }, ...ms.map(r => r.row)),
+    d.tries ? h('p', { class: 'muted', style: 'margin:12px 4px 0;font-size:13px' }, u.best + '：' + hmLeft(d.best * 60) + '（' + d.tries + '回）') : null,
+    h('details', { style: 'margin-top:22px' }, h('summary', { class: 'muted', style: 'font-weight:700;cursor:pointer' }, '設定'),
+      h('div', { class: 'card', style: 'margin-top:10px' }, ...form, reset))));
+  tick(); HM.timer = setInterval(tick, 1000);
+  if (d.tip) showTip(d.tip); else loadTip(false);
+}
+function hmSos() {
+  const d = HM.d; if (!d) return;
+  const u = d.ui, s = d.sos, end = Date.now() + 180000;
+  clearInterval(HM.timer); HM.timer = null;
+  const clock = h('div', { class: 'hm-clock' });
+  const step = h('div', { class: 'card', style: 'font-weight:700;font-size:17px;line-height:1.7;text-align:center' });
+  const cheer = h('p', { class: 'muted', style: 'text-align:center;margin:16px 4px;line-height:1.7' });
+  $('hm').replaceChildren(h('div', { class: 'hm-in' }, clock, step, cheer,
+    h('button', { class: 'btn block', style: 'margin-top:18px', onclick: () => { if (HM.d) hmRender(); } }, '戻る')));
+  const t = () => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000)), el = 180 - left;
+    clock.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    step.textContent = s.steps[Math.min(s.steps.length - 1, Math.floor(el / (180 / s.steps.length)))];
+    cheer.textContent = s.cheer[Math.floor(el / 12) % s.cheer.length];
+    if (!left) { clearInterval(HM.sos); HM.sos = null; step.textContent = u.sosDone; cheer.textContent = ''; }
+  };
+  t(); HM.sos = setInterval(t, 250);
+}
+
 function logout(msg) {
   cfg.key = ''; LS.set('cfg', cfg); ['home', 'c.health', 'c.news', 'c.companies', 'c.companiesDone', 'c.x', 'c.notes', 'c.ideas'].forEach(k => LS.del(k));
   $('app').classList.add('hidden'); $('login').classList.remove('hidden');
