@@ -105,6 +105,10 @@ main{max-width:640px;margin:0 auto;padding:8px 14px calc(var(--tab) + var(--safe
 .chk.on .box{background:var(--accent);border-color:var(--accent)}
 .chk.on .box::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .chk.on span{color:var(--sub);text-decoration:line-through}
+.todo-add{display:flex;gap:8px;margin-top:10px}
+.todo-add .inp{font-size:15px;padding:10px 12px}
+.todo-add .btn{flex:none}
+.chk .ago{font-size:11px;color:var(--sub);margin-left:auto;flex:none}
 .chk .when{font-size:11px;font-weight:800;color:var(--sub);background:var(--surface2);padding:2px 7px;border-radius:6px;margin-left:auto}
 
 .news{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
@@ -272,6 +276,11 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
         <div class="ci-prog"><i id="ciBar" style="width:0"></i></div>
         <div class="ci-grid" id="ciGrid"></div>
         <button class="btn primary block ci-cta" id="ciNext">記録する</button>
+      </div>
+
+      <div class="sec"><h2>やること</h2><span class="muted" id="todoCount"></span></div>
+      <div class="card"><div id="todos"></div>
+        <form class="todo-add" id="todoForm"><input class="inp" id="todoIn" placeholder="例）牛乳を買う" maxlength="80" enterkeyhint="done"><button class="btn primary" type="submit">追加</button></form>
       </div>
 
       <div class="sec"><h2>今日の予定</h2></div>
@@ -510,6 +519,28 @@ function streakDays(hist) {
   }
 }
 
+function renderTodos() {
+  const list = (S.home && S.home.todos) || [];
+  $('todoCount').textContent = list.length ? list.length + '件' : '';
+  $('todos').replaceChildren(...(list.length ? list.map(t => {
+    const b = h('button', { class: 'chk', onclick: async () => {
+      b.classList.add('on'); b.disabled = true;
+      try {
+        S.home.todos = await api('doneTodo', { id: t.id }); LS.set('home', S.home);
+        setTimeout(renderTodos, 350); toast('完了！');
+      } catch (e) { b.classList.remove('on'); b.disabled = false; toast('失敗しました'); }
+    } }, h('span', { class: 'box' }), h('span', null, t.text), t.date < todayStr() ? h('span', { class: 'ago' }, md(t.date) + '〜') : null);
+    return b;
+  }) : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
+}
+$('todoForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = $('todoIn').value.trim(); if (!v) return;
+  $('todoIn').value = ''; $('todoIn').blur();
+  try { S.home.todos = await api('addTodo', { text: v }); LS.set('home', S.home); renderTodos(); toast('追加しました'); }
+  catch (err) { $('todoIn').value = v; toast(/まで/.test(err.message) ? err.message : '追加できませんでした'); }
+};
+
 function renderWeather(w) {
   $('wx').classList.toggle('hidden', !w);
   if (!w) return;
@@ -525,6 +556,7 @@ function renderHome() {
   $('greet').textContent = greeting(new Date().getHours());
   renderQuick(d.links || []);
   renderWeather(d.weather);
+  renderTodos();
   renderCheckin();
 
   const sc = $('schedule');
