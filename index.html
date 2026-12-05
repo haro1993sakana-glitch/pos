@@ -307,9 +307,10 @@ textarea.inp{min-height:76px;resize:none;font-size:15px}
     <section class="view" data-view="log">
       <div class="sec" style="margin-top:6px"><h2>今週</h2><span class="muted">直近7日</span></div>
       <div class="stats" id="stats"></div>
-      <div class="sec"><h2>睡眠</h2><span class="muted">時間・直近14日</span></div>
+      <div class="seg" id="range" style="grid-template-columns:1fr 1fr;margin-top:16px"><button data-n="14">2週間</button><button data-n="30">1か月</button></div>
+      <div class="sec" style="margin-top:4px"><h2>睡眠</h2><span class="muted">時間・<span class="rangeLbl">直近14日</span></span></div>
       <div class="card"><svg class="chart" id="sleepChart" viewBox="0 0 320 150" role="img" aria-label="睡眠時間の棒グラフ"></svg></div>
-      <div class="sec"><h2>体重</h2><span class="muted">kg・直近14日</span></div>
+      <div class="sec"><h2>体重</h2><span class="muted">kg・<span class="rangeLbl">直近14日</span></span></div>
       <div class="card"><svg class="chart" id="weightChart" viewBox="0 0 320 150" role="img" aria-label="体重の折れ線グラフ"></svg></div>
       <div class="sec"><h2>日ごとの記録</h2><button class="more" id="editToday">今日を編集</button></div>
       <div class="card" id="days"></div>
@@ -417,7 +418,7 @@ const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
-const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {} };
+const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
 const TITLES = { home: 'ホーム', log: '記録', news: 'ニュース', companies: '企業候補', post: '発信' };
 
 /* ───────── タブ ───────── */
@@ -653,13 +654,16 @@ function renderLog() {
     stat('体重', ws.length ? ws[ws.length - 1].toFixed(1) : '—', ws.length > 1 ? 'kg（' + ((ws[ws.length - 1] - ws[0]) >= 0 ? '+' : '') + (ws[ws.length - 1] - ws[0]).toFixed(1) + '）' : 'kg'),
     stat('運動した日', ex, '/ 7日'));
 
-  // 14日の日付軸
-  const days = []; for (let i = 13; i >= 0; i--) { const dt = new Date(); dt.setDate(dt.getDate() - i); days.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0')); }
+  // 日付軸（2週間 / 1か月）
+  const N = S.range || 14;
+  document.querySelectorAll('#range button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === N));
+  document.querySelectorAll('.rangeLbl').forEach(e => e.textContent = '直近' + N + '日');
+  const days = []; for (let i = N - 1; i >= 0; i--) { const dt = new Date(); dt.setDate(dt.getDate() - i); days.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0')); }
   const by = Object.fromEntries(hist.map(x => [x.date, x]));
   drawBars($('sleepChart'), days, days.map(dt => by[dt] && by[dt].sleep), 7);
   drawLine($('weightChart'), days, days.map(dt => by[dt] && by[dt].weight));
 
-  const rows = hist.slice().reverse();
+  const rows = hist.filter(x => x.date >= days[0]).reverse();
   $('days').replaceChildren(...(rows.length ? rows.map(x => {
     const meals = [['朝', x.breakfast], ['昼', x.lunch], ['夜', x.dinner]].filter(m => m[1]).map(m => m[0] + '：' + m[1]).join('　');
     return h('div', { class: 'day' }, h('div', { class: 'dd' }, md(x.date), h('small', null, wd(x.date))),
@@ -669,19 +673,21 @@ function renderLog() {
         meals ? h('div', null, meals) : null));
   }) : [h('div', { class: 'empty' }, 'まだ記録がありません')]));
 }
+document.querySelectorAll('#range button').forEach(b => b.onclick = () => { S.range = Number(b.dataset.n); LS.set('range', S.range); renderLog(); });
 $('editToday').onclick = () => openFlow('sleep', false);
 
 function axis(svg, days) {
-  [0, 6, 13].forEach(i => { const t = svgEl('text', { x: 14 + i * (292 / 13), y: 146, 'text-anchor': i === 0 ? 'start' : i === 13 ? 'end' : 'middle' }); t.textContent = md(days[i]); svg.append(t); });
+  const L = days.length - 1;
+  [0, Math.floor(L / 2), L].forEach(i => { const t = svgEl('text', { x: 14 + i * (292 / L), y: 146, 'text-anchor': i === 0 ? 'start' : i === L ? 'end' : 'middle' }); t.textContent = md(days[i]); svg.append(t); });
 }
 function drawBars(svg, days, vals, goal) {
   svg.replaceChildren();
-  const max = Math.max(9, ...vals.filter(v => v != null)), H = 120, bw = 292 / 14 * .62;
+  const max = Math.max(9, ...vals.filter(v => v != null)), H = 120, bw = 292 / days.length * .62;
   const gy = 8 + H - goal / max * H;
   svg.append(svgEl('line', { x1: 8, x2: 312, y1: gy, y2: gy, stroke: 'var(--line)', 'stroke-dasharray': '3 4' }));
   const gt = svgEl('text', { x: 312, y: gy - 4, 'text-anchor': 'end' }); gt.textContent = goal + 'h'; svg.append(gt);
   vals.forEach((v, i) => {
-    const x = 14 + i * (292 / 13) - bw / 2;
+    const x = 14 + i * (292 / (days.length - 1)) - bw / 2;
     if (v == null) { svg.append(svgEl('rect', { x, y: 8 + H - 3, width: bw, height: 3, rx: 1.5, fill: 'var(--line)' })); return; }
     const hh = Math.max(3, v / max * H);
     svg.append(svgEl('rect', { x, y: 8 + H - hh, width: bw, height: hh, rx: 3, fill: v >= goal ? 'var(--accent)' : 'color-mix(in srgb,var(--accent) 45%,var(--surface2))' }));
@@ -693,7 +699,7 @@ function drawLine(svg, days, vals) {
   const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null);
   if (pts.length < 1) { const t = svgEl('text', { x: 160, y: 75, 'text-anchor': 'middle' }); t.textContent = '体重の記録がまだありません'; svg.append(t); return; }
   const ys = pts.map(p => p[1]), lo = Math.min(...ys) - .5, hi = Math.max(...ys) + .5, H = 112;
-  const X = i => 14 + i * (292 / 13), Y = v => 14 + H - (v - lo) / (hi - lo) * H;
+  const X = i => 14 + i * (292 / (days.length - 1)), Y = v => 14 + H - (v - lo) / (hi - lo) * H;
   [lo + .5, hi - .5].forEach(v => { const t = svgEl('text', { x: 6, y: Y(v) + 3 }); t.textContent = v.toFixed(1); svg.append(t); });
   if (pts.length > 1) svg.append(svgEl('path', { d: pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }));
   pts.forEach(p => svg.append(svgEl('circle', { cx: X(p[0]), cy: Y(p[1]), r: 3.5, fill: 'var(--surface)', stroke: 'var(--accent)', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' })));
