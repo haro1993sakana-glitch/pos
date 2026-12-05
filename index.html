@@ -526,21 +526,27 @@ function streakDays(hist) {
   }
 }
 
+const doneIds = new Set();  // 押した直後の項目（返事が前後しても復活させない）
 function renderTodos() {
-  const list = (S.home && S.home.todos) || [];
+  const list = ((S.home && S.home.todos) || []).filter(t => !doneIds.has(t.id));
   $('todoCount').textContent = list.length ? list.length + '件' : '';
   // ホーム画面のアイコンに残りの数（対応端末だけ。非対応なら何もしない）
   try { if (navigator.setAppBadge) (list.length ? navigator.setAppBadge(list.length) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
-  $('todos').replaceChildren(...(list.length ? list.map(t => {
+  const row = t => {
+    const shop = t.text.startsWith('買う：');
     const b = h('button', { class: 'chk', onclick: async () => {
-      b.classList.add('on'); b.disabled = true;
+      b.classList.add('on'); b.disabled = true; doneIds.add(t.id);
       try {
         S.home.todos = await api('doneTodo', { id: t.id }); LS.set('home', S.home);
-        setTimeout(renderTodos, 350); toast('完了！');
-      } catch (e) { b.classList.remove('on'); b.disabled = false; toast('失敗しました'); }
-    } }, h('span', { class: 'box' }), h('span', null, t.text), t.date < todayStr() ? h('span', { class: 'ago' }, md(t.date) + '〜') : null);
+        setTimeout(renderTodos, 350); if (!shop) toast('完了！');
+      } catch (e) { doneIds.delete(t.id); b.classList.remove('on'); b.disabled = false; toast('失敗しました'); }
+    } }, h('span', { class: 'box' }), h('span', null, shop ? t.text.slice(3) : t.text), t.date < todayStr() ? h('span', { class: 'ago' }, md(t.date) + '〜') : null);
     return b;
-  }) : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
+  };
+  const tasks = list.filter(t => !t.text.startsWith('買う：')), shops = list.filter(t => t.text.startsWith('買う：'));
+  const kids = tasks.map(row);
+  if (shops.length) kids.push(h('div', { class: 'muted', style: 'font-size:12px;font-weight:800;margin:' + (tasks.length ? '14px' : '2px') + ' 0 2px' }, '買い物（' + shops.length + '）'), ...shops.map(row));
+  $('todos').replaceChildren(...(kids.length ? kids : [h('div', { class: 'empty' }, 'やることはありません。LINEで「やる 〇〇」でも追加できます')]));
 }
 $('todoForm').onsubmit = async e => {
   e.preventDefault();
