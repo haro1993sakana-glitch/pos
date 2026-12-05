@@ -755,7 +755,7 @@ function go(tab) {
   if (tab === 'info') tab = LS.get('infoLast', 'news');
   if (tab === 'lifeg') tab = LS.get('lifeLast', 'life');
   S.tab = tab;
-  $('fab').classList.toggle('hidden', tab === 'sec' || $('talk').classList.contains('on'));
+  $('fab').classList.toggle('hidden', tab === 'sec' || tab === 'home' || $('talk').classList.contains('on'));
   const info = INFO_TABS.includes(tab);
   if (info) LS.set('infoLast', tab);
   const life = LIFE_TABS.includes(tab);
@@ -1082,7 +1082,7 @@ function companyCard(c, compact) {
 /* ───────── 記録（グラフ） ───────── */
 function renderKcal(hist) {
   const t = hist.find(x => x.date === todayStr()) || {};
-  const last7 = days7(0).map(dt => hist.find(x => x.date === dt) || { date: dt });
+  const last7 = days7(0).slice().sort().map(dt => hist.find(x => x.date === dt) || { date: dt });
   const max = Math.max(2400, ...last7.map(x => x.kcal || 0));
   const meals = [['朝', t.breakfast], ['昼', t.lunch], ['夜', t.dinner]];
   const pfc = (k, v, goal, cls) => h('div', { class: 'pfc' }, h('div', { class: 'row' }, h('span', null, k), h('b', null, Math.round(v || 0) + 'g')),
@@ -2051,7 +2051,7 @@ function setTalkMode(m) {
 document.querySelectorAll('#talkMode button').forEach(b => b.onclick = () => setTalkMode(b.dataset.m));
 function closeTalk() {
   const mic = talkBox && talkBox.el.querySelector('.mic.on'); if (mic) mic.click();
-  $('talk').classList.remove('on'); $('fab').classList.toggle('hidden', S.tab === 'sec');
+  $('talk').classList.remove('on'); $('fab').classList.toggle('hidden', S.tab === 'sec' || S.tab === 'home');
 }
 $('fab').onclick = openTalk; $('voiceBtn').onclick = openTalk;
 $('talkClose').onclick = closeTalk; $('talkScrim').onclick = closeTalk;
@@ -2232,6 +2232,7 @@ $('apiKey').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
 
 function start() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('fab').classList.add('hidden');
   if (S.home) renderHome();
   load('home', false);
   const act = new URLSearchParams(location.search).get('do');
