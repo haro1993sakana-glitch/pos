@@ -359,6 +359,24 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 .hm-tip p{margin:0 0 8px;line-height:1.75}
 .hm-tip div{padding-left:14px;text-indent:-14px;margin:4px 0;line-height:1.65}
 
+/* 教養マガジン */
+.mag-row{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}
+.mag-row:first-child{border-top:0;padding-top:2px}
+.mag-row .lt{font-weight:700;font-size:16px;line-height:1.5;margin:4px 0 2px}
+.mag-row.read .lt{color:var(--sub);font-weight:600}
+.mag{font-size:16.5px;line-height:1.95;letter-spacing:.01em}
+.mag h2{font-size:18px;margin:30px 0 8px;padding-top:4px}
+.mag p{margin:0 0 14px}
+.mag .q{font-size:15px}
+.quiz{margin-top:10px}
+.quiz .qq{font-weight:700;line-height:1.7;margin-bottom:10px}
+.quiz .opt{display:block;width:100%;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;margin:6px 0;font-size:15px;line-height:1.5}
+.quiz .opt.ok{background:var(--green-bg);border-color:#BFD8C4;color:var(--green);font-weight:700}
+.quiz .opt.ng{background:var(--red-bg);border-color:#F3C9C7;color:var(--red)}
+.quiz .ex{margin-top:8px;font-size:14px;line-height:1.75;color:var(--ink2)}
+.nutri{display:flex;gap:14px;align-items:baseline;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.nutri b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
+
 /* パステルのバッジ */
 .pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--gray-bg);color:var(--sub);font-variant-numeric:tabular-nums}
 .pill.run{background:var(--red-bg);color:var(--red)}
@@ -447,7 +465,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
   </div></header>
 
   <main>
-    <div class="seg hidden" id="infoSeg" style="grid-template-columns:repeat(4,1fr)"><button data-t="news">ニュース</button><button data-t="companies">企業</button><button data-t="know">ナレッジ</button><button data-t="post">発信</button></div>
+    <div class="seg hidden" id="infoSeg" style="grid-template-columns:repeat(5,1fr)"><button data-t="mag">教養</button><button data-t="news">ニュース</button><button data-t="companies">企業</button><button data-t="know">ナレッジ</button><button data-t="post">発信</button></div>
     <!-- ホーム -->
     <section class="view on" data-view="home">
       <div class="hello"><div class="d" id="dateLabel">&nbsp;</div><div class="g" id="greet">&nbsp;</div></div>
@@ -465,7 +483,11 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
         <div class="ci-prog"><i id="ciBar" style="width:0"></i></div>
         <div class="ci-grid" id="ciGrid"></div>
         <button class="btn primary block ci-cta" id="ciNext">記録する</button>
+        <div class="nutri hidden" id="nutri"></div>
       </div>
+
+      <div class="sec"><h2>今日の教養</h2><button class="more" data-go="mag">すべて見る</button></div>
+      <div class="card" id="homeMag"><div class="sk" style="width:70%"></div></div>
 
       <div class="sec"><h2>やること</h2><span class="muted" id="todoCount"></span></div>
       <div class="card"><div id="todos"></div>
@@ -559,6 +581,13 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
       <p class="muted" style="margin:0 4px 12px">「Xで開く」で本文入りの投稿画面が開きます（自分で投稿するので無料）。</p>
       <div id="xlist"></div>
     </section>
+    <!-- 教養マガジン -->
+    <section class="view" data-view="mag">
+      <div class="cats" id="magCats"></div>
+      <div class="row" style="gap:8px;margin:0 0 14px"><select class="inp" id="magGenre" style="flex:1;height:42px"></select><button class="btn primary" id="magGen" style="height:42px;padding:0 14px">今すぐ1本</button></div>
+      <div class="card" id="magList"><div class="sk"></div><div class="sk" style="width:80%"></div></div>
+    </section>
+
     <!-- ナレッジ -->
     <section class="view" data-view="know">
       <div class="seg" id="knowSeg" style="grid-template-columns:repeat(4,1fr);margin-top:4px"></div>
@@ -664,10 +693,10 @@ function openUrl(url) { window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
-const TITLES = { home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', know: 'ナレッジ', post: '発信' };
+const TITLES = { home: 'ホーム', sec: '秘書', career: 'キャリア', ent: 'エンタメ', log: '記録', news: 'ニュース', companies: '企業候補', know: 'ナレッジ', mag: '教養', post: '発信' };
 
 /* ───────── タブ ───────── */
-const INFO_TABS = ['news', 'companies', 'know', 'post'];
+const INFO_TABS = ['mag', 'news', 'companies', 'know', 'post'];
 function go(tab) {
   if (tab === 'info') tab = LS.get('infoLast', 'news');
   S.tab = tab;
@@ -691,6 +720,7 @@ const TAB_DATA = {
   career: { key: 'career', noLS: true, skel: true, fetch: () => api('careerList'), render: () => renderCareer() },
   ent: { key: 'ent', skel: true, fetch: () => api('entList'), render: () => renderEnt() },
   know: { key: 'know', skel: true, fetch: () => api('know'), render: () => renderKnow() },
+  mag: { key: 'mag', skel: true, fetch: () => api('magList'), render: () => renderMag() },
   log: { key: 'health', fetch: () => api('health'), render: () => renderLog() },
   news: { key: 'news', fetch: f => api('news', { refresh: !!f }), render: () => renderNews() },
   companies: { key: 'companies', fetch: () => api('growth'), render: () => renderCompanies() },
@@ -867,6 +897,8 @@ function renderHome() {
   renderCheckin();
 
   renderTimeline(d);
+  renderNutri(d.health && d.health.today);
+  renderHomeMag(d.mag);
 
   const key = 'rules.' + todayStr(), checked = LS.get(key, {});
   const rules = [...d.rules.morning.map(r => ['朝', r]), ...d.rules.night.map(r => ['夜', r])];
@@ -1772,6 +1804,86 @@ $('shSave').onclick = async () => {
 };
 
 /* ───────── 起動 ───────── */
+/* ───────── 今日の合計（カロリー・タンパク質） ───────── */
+function renderNutri(t) {
+  const el = $('nutri'); t = t || {};
+  el.classList.toggle('hidden', !(t.kcal > 0));
+  if (!(t.kcal > 0)) return;
+  const n = (v, u, k) => h('span', null, k + ' ', h('b', null, Math.round(v || 0).toLocaleString()), u);
+  el.replaceChildren(h('span', { style: 'font-weight:700' }, '今日の合計'), n(t.kcal, 'kcal', ''), n(t.protein, 'g', 'タンパク質'),
+    h('span', { style: 'margin-left:auto;font-size:11px' }, '推定'));
+}
+
+/* ───────── 教養マガジン ───────── */
+const MAG_SHORT = { '仕事術・AI': '仕事術', 'コーヒー・お酒': 'お酒', '歴史・貿易・文学': '歴史', 'カメラ・将棋': 'カメラ', 'ブランド史': 'ブランド', '料理・調理科学': '料理', '育児・発達知識': '育児' };
+const MAG_PILL = { '仕事術・AI': '', 'コーヒー・お酒': 'brown', '歴史・貿易・文学': 'yellow', 'カメラ・将棋': 'blue', 'ブランド史': '', '料理・調理科学': 'yellow', '育児・発達知識': 'green' };
+const magMin = it => Math.max(3, Math.round((it.chars || 2200) / 450));
+function magMeta(it) {
+  return h('div', { class: 'row', style: 'gap:6px;font-size:12px' }, h('span', { class: 'pill ' + (MAG_PILL[it.genre] || '') }, MAG_SHORT[it.genre] || it.genre),
+    h('span', { class: 'muted' }, '約' + magMin(it) + '分' + (it.date ? ' · ' + md(it.date) : '')), it.fav ? h('span', { class: 'muted' }, '★') : null, it.read ? h('span', { class: 'muted' }, '既読') : null);
+}
+function renderHomeMag(it) {
+  const box = $('homeMag');
+  if (!it) { box.replaceChildren(h('div', { class: 'empty' }, '未読はありません。毎朝5時に1本届きます（「すべて見る」から今すぐ作れます）')); return; }
+  box.replaceChildren(h('button', { class: 'mag-row', style: 'padding:0', onclick: () => openMag(it) }, magMeta(it), h('div', { class: 'lt' }, it.title)));
+}
+function renderMag() {
+  const d = S.mag;
+  const f = S.magF || LS.get('magF', 'すべて');
+  const filters = ['すべて', '未読', 'お気に入り', ...Object.keys(MAG_SHORT)];
+  $('magCats').replaceChildren(...filters.map(x => h('button', { class: 'chip' + (x === f ? ' on' : ''), onclick: () => { S.magF = x; LS.set('magF', x); renderMag(); } }, MAG_SHORT[x] || x)));
+  const sel = $('magGenre');
+  if (!sel.options.length) sel.replaceChildren(h('option', { value: '' }, 'ジャンルおまかせ'), ...Object.keys(MAG_SHORT).map(g => h('option', { value: g }, g)));
+  if (!d) { $('magList').replaceChildren(...skel()); return; }
+  const list = (d.items || []).filter(it => f === 'すべて' || (f === '未読' ? !it.read : f === 'お気に入り' ? it.fav : it.genre === f));
+  $('magList').replaceChildren(...(list.length ? list.map(it => h('button', { class: 'mag-row' + (it.read ? ' read' : ''), onclick: () => openMag(it) }, magMeta(it), h('div', { class: 'lt' }, it.title)))
+    : [h('div', { class: 'empty' }, f === 'すべて' ? 'まだありません。上の「今すぐ1本」で作れます（30秒ほど）' : '該当する記事はありません')]));
+}
+$('magGen').onclick = async () => {
+  const b = $('magGen'), g = $('magGenre').value;
+  b.disabled = true; b.textContent = '書いています…'; toast('Gemini が書いています（30秒ほど）', 4000);
+  try {
+    const it = await api('magGen', { genre: g });
+    S.mag = S.mag || { items: [] }; S.mag.items.unshift(it); LS.set('c.mag', S.mag);
+    if (S.tab === 'mag') renderMag(); openMag(it);
+  } catch (e) { toast('作れませんでした'); }
+  finally { b.disabled = false; b.textContent = '今すぐ1本'; }
+};
+function magUpdate(it, patch) {
+  Object.assign(it, patch);
+  for (const x of (S.mag && S.mag.items) || []) if (x.id === it.id) Object.assign(x, patch);
+  if (S.mag) LS.set('c.mag', S.mag);
+  if (S.home && S.home.mag && S.home.mag.id === it.id) { if (patch.read) S.home.mag = null; else Object.assign(S.home.mag, patch); LS.set('home', S.home); renderHomeMag(S.home.mag); }
+  if (S.tab === 'mag') renderMag();
+}
+function openMag(it) {
+  return openPanel(it.title, it.url, async () => {
+    const blocks = await api('doc', { id: it.id });
+    const cut = blocks.findIndex(b => b.t === 'h2' && /^5\./.test(b.x));
+    const body = h('div', { class: 'mag' }, magMeta(it), h('h1', { style: 'font-size:22px;line-height:1.5;margin:10px 0 14px' }, it.title), ...blocksToNodes(cut >= 0 ? blocks.slice(0, cut) : blocks));
+    const quiz = (it.quiz || []).map((q, i) => {
+      const ex = h('div', { class: 'ex hidden' });
+      const opts = q.choices.map((c, j) => h('button', { class: 'opt', onclick: () => {
+        opts.forEach((o, k) => { o.disabled = true; if (k === q.answer) o.classList.add('ok'); else if (k === j) o.classList.add('ng'); });
+        ex.textContent = (j === q.answer ? '正解！ ' : '残念。正解は「' + q.choices[q.answer] + '」。 ') + q.explain; ex.classList.remove('hidden');
+      } }, '①②③'[j] + ' ' + c));
+      return h('div', { class: 'card quiz' }, h('div', { class: 'qq' }, 'Q' + (i + 1) + '. ' + q.q), ...opts, ex);
+    });
+    const readB = h('button', { class: 'btn ' + (it.read ? '' : 'primary'), style: 'flex:1', onclick: async () => {
+      const v = !it.read; readB.disabled = true;
+      try { await api('magMark', { id: it.id, read: v }); magUpdate(it, { read: v }); readB.textContent = v ? '✓ 既読' : '既読にする'; readB.className = 'btn ' + (v ? '' : 'primary'); toast(v ? '既読にしました' : '未読に戻しました'); }
+      catch (e) { toast('記録できませんでした'); } finally { readB.disabled = false; }
+    } }, it.read ? '✓ 既読' : '既読にする');
+    const favB = h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
+      const v = !it.fav; favB.disabled = true;
+      try { await api('magMark', { id: it.id, fav: v }); magUpdate(it, { fav: v }); favB.textContent = v ? '★ お気に入り' : '☆ お気に入り'; }
+      catch (e) { toast('記録できませんでした'); } finally { favB.disabled = false; }
+    } }, it.fav ? '★ お気に入り' : '☆ お気に入り');
+    return [body, quiz.length ? h('div', { class: 'mag' }, h('h2', null, '確認ミニテスト')) : null, ...quiz,
+      h('div', { class: 'row', style: 'gap:8px;margin:22px 0 10px' }, readB, favB)].filter(Boolean);
+  });
+}
+
 /* ───────── 今日のタイムライン（予定＋実績） ───────── */
 const hhmm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 function renderTimeline(d) {
