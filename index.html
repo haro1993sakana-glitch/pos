@@ -644,7 +644,7 @@ function renderLog() {
   const last7 = hist.slice(-7), avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
   const sl = last7.map(x => x.sleep).filter(x => x != null);
   const beds = last7.map(x => x.bed).filter(Boolean).map(b => { const [hh, mm] = b.split(':').map(Number); return (hh < 12 ? hh + 24 : hh) * 60 + mm; });
-  const ws = hist.map(x => x.weight).filter(x => x != null);
+  const ws = last7.map(x => x.weight).filter(x => x != null);
   const ex = last7.filter(x => (x.exercise || []).some(e => e !== '休み')).length;
   const bedAvg = avg(beds);
   const stat = (k, v, u) => h('div', { class: 'stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v, u ? h('small', null, u) : null));
