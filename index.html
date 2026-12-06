@@ -770,7 +770,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 </div>
 
 <div class="reader" id="reader" role="dialog" aria-modal="true">
-  <div class="rd-head"><button class="icon-btn" id="rdBack" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button><b id="rdTitle"></b><button class="btn sm" id="rdNotion">Notion</button></div>
+  <div class="rd-head"><button class="icon-btn" id="rdBack" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button><b id="rdTitle"></b><button class="btn sm" id="rdNotion">元を開く</button></div>
   <div class="rd-body" id="rdBody"></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -982,7 +982,7 @@ function renderTodos() {
     const mins = t.start ? Math.max(1, Math.round((Date.now() - new Date(t.start)) / 60000)) : 0;
     try {
       S.home.todos = await api('doneTodo', { id: t.id }); LS.set('home', S.home);
-      setTimeout(renderTodos, 350); if (!t.text.startsWith('買う：')) toast(mins ? '完了！（' + mins + '分）Notionに記録しました' : '完了！');
+      setTimeout(renderTodos, 350); if (!t.text.startsWith('買う：')) toast(mins ? '完了！（' + mins + '分）記録しました' : '完了！');
     } catch (e) { doneIds.delete(t.id); chk.classList.remove('on'); chk.disabled = false; toast('失敗しました'); }
   };
   const row = t => {
@@ -1089,7 +1089,7 @@ function renderHub() {
     ...group('からだ', [row('記録', () => go('log'), 'カロリー・睡眠・体重'), row('今日の記録を入力', () => openFlow(null, true))]),
     ...group('写真', [row('食事の写真を撮る', () => $('camIn').click(), '保存だけ。仕分けはあとで Claude／GEM'), row('写真を送る（なんでも）', () => $('otherIn').click(), 'レシート・書類・メモなど。Drive の 06_Photo_Inbox に貯まります')]),
     ...group('家', [row('家計', () => openMoney(), 'マネーフォワードのCSV・5分類・未分類の振り分け'), row('家の設備', () => openHome(), '点検・交換・保証の期日')]),
-    ...group('Notion・アプリ', links.map(l => row(l.label, () => openUrl(l.url), l.group === 'Notion' ? 'Notion' : '', true))),
+    ...group('Google・アプリ', links.map(l => row(l.label, () => openUrl(l.url), l.group === 'Google' ? 'Google' : '', true))),
     ...group('設定', [row('すべて更新', () => { S.fresh = {}; S.homeFresh = false; load(S.tab, true); toast('更新しています'); }),
       row('使い方・LINEのコマンド', () => { openDrawer(true); renderHelp(links); }), row('合言葉を入れ直す', () => logout(''))]));
 }
@@ -1231,7 +1231,7 @@ function renderLife() {
     h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:700' }, e.name + (e.family && e.kind ? 'の' + e.kind : '')),
       h('div', { class: 'muted', style: 'font-size:12px' }, e.md + '（' + e.wd + '）' + (e.sub ? '・' + e.sub : '') + (e.rel ? '・' + e.rel : ''))),
     e.family ? h('span', { class: 'pill ' + (e.kind === '誕生日' ? 'yellow' : 'green') }, e.kind) : h('span', { class: 'pill' }, '行事')))
-    : [h('div', { class: 'empty' }, 'Notion「家族の記念日」に誕生日・記念日を入れるとここに出ます')]));
+    : [h('div', { class: 'empty' }, 'シート Family_Days に誕生日・記念日を入れるとここに出ます')]));
   const memo = L.memo || [];
   $('lifeMemo').replaceChildren(...(memo.length ? memo.map(m => h('div', { class: 'fam' },
     h('span', { class: 'pill' }, m.who || '家族'), h('div', { style: 'flex:1;min-width:0' }, m.text), h('span', { class: 'muted', style: 'font-size:12px' }, m.date ? md(m.date) : '')))
@@ -1540,7 +1540,7 @@ async function openPanel(title, url, build) {
   const entry = { title, url, nodes: skel() };
   PANELS.push(entry); history.pushState({ panel: PANELS.length }, ''); panelShow();
   try { entry.nodes = await build(); }
-  catch (e) { console.error(e); entry.nodes = [h('div', { class: 'empty' }, url ? '読み込めませんでした。Notion で開いてください' : '読み込めませんでした')]; }
+  catch (e) { console.error(e); entry.nodes = [h('div', { class: 'empty' }, '読み込めませんでした')]; }
   if (PANELS[PANELS.length - 1] === entry) panelShow();
 }
 $('rdBack').onclick = () => history.back();
@@ -1949,7 +1949,7 @@ function renderNotes() {
       h('div', { class: 'tags' }, d.status ? h('span', { class: 'tag' }, d.status) : null, d.created ? h('span', { class: 'tag' }, md(d.created)) : null),
       d.reader ? h('div', { class: 'reason' }, '読者：' + d.reader) : null,
       h('div', { class: 'row', style: 'margin-top:12px' }, sw, h('span', { style: 'font-size:13px;font-weight:700' }, '匿名化チェック済み'), h('span', { class: 'spacer' }),
-        d.url ? h('button', { class: 'btn sm', onclick: () => openUrl(d.url) }, 'Notion') : null,
+        d.url ? h('button', { class: 'btn sm', onclick: () => openUrl(d.url) }, '開く') : null,
         h('button', { class: 'btn sm primary', onclick: () => openDoc({ id: d.id, name: d.title, url: d.url }) }, '読む')));
   }) : [h('div', { class: 'card' }, h('div', { class: 'empty' }, n.error ? '読み込めませんでした' : '下書きはありません。Claude Code で「/note」と頼むと作ります。'))]));
 }
@@ -2009,7 +2009,7 @@ function renderDrawer(links) {
   ];
   Object.keys(groups).forEach(g => body.push(h('div', { class: 'dr-group' }, g),
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
-  body.push(h('div', { class: 'dr-group' }, 'Notion を見る'),
+  body.push(h('div', { class: 'dr-group' }, '一覧を見る'),
     h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール']]
       .map(([k, l]) => item(l, () => { openDrawer(false); openNotionList(k, l); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'))),
     h('div', { class: 'dr-list' }, item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
