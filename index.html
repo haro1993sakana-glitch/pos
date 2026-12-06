@@ -684,7 +684,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 
     <!-- キャリア -->
     <section class="view" data-view="career">
-      <p class="lead">仕事の出来事は claude.ai の「personalOS」か Gemini に話すと、ここ（シート Diary の仕事）に貯まります。職務経歴書への反映は Claude Code の /career が行います。</p>
+      <p class="lead">仕事の出来事は claude.ai（どの会話でも）か Gemini に話すと、ここ（シート Diary の仕事）に貯まります。職務経歴書への反映は Claude Code の /career が行います。</p>
       <div class="card" id="careerIn" hidden></div>
       <div id="careerResult"></div>
       <div class="seg" id="careerSeg" style="grid-template-columns:1fr 1fr;margin-top:22px"><button data-m="log" class="on">実績ログ</button><button data-m="resume">職務経歴書</button></div>
@@ -1465,7 +1465,7 @@ function renderCompanies() {
   const mode = S.compMode || 'new';
   document.querySelectorAll('#compSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
   $('compHint').textContent = mode === 'done' ? '分析が終わった企業です。「読む」でアプリの中で読めます。'
-    : mode === 'idea' ? 'アイデアは claude.ai の「personalOS」に話すと、整理されてシート Unresolved_Topics に入り、ここに並びます。'
+    : mode === 'idea' ? 'アイデアは claude.ai に話すと、整理されてシート Unresolved_Topics に入り、ここに並びます。'
     : '「深掘りする」をオンにすると、次の /research で分析されます。';
   if (mode === 'idea') return renderIdeas();
   if (mode === 'done') {
