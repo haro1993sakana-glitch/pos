@@ -23,17 +23,6 @@
   ],
   "shortcuts": [
     {
-      "name": "話して記録",
-      "short_name": "話す",
-      "url": "./?do=talk",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
       "name": "食事を撮る",
       "short_name": "食事",
       "url": "./?do=meal",
@@ -45,7 +34,7 @@
       ]
     },
     {
-      "name": "今週の予定",
+      "name": "スケジュール",
       "short_name": "予定",
       "url": "./?do=week",
       "icons": [
