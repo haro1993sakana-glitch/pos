@@ -731,6 +731,7 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
     <section class="view" data-view="know">
       <div class="seg" id="knowSeg" style="grid-template-columns:repeat(4,1fr);margin-top:4px"></div>
       <p class="muted" style="margin:6px 4px 12px;font-size:13px">企業・人・業界・職種が Related_IDs でつながっています。開くと図解と、つながっている先に飛べます。</p>
+      <button class="btn" id="knowGraphBtn" style="width:100%;margin:0 0 12px" onclick="openKnowGraph()">全体の相関図を見る（拡大・移動・絞り込み）</button>
       <div id="knowList"></div>
     </section>
   </main>
@@ -1082,7 +1083,7 @@ function renderHub() {
       tile('talk', '食事を撮る', () => $('camIn').click()),
       tile('cal', 'スケジュール', () => go('sched'))),
     ...group('予定', [row('スケジュール', () => go('sched'), '1日の縦のカレンダー・予定を入れる・家族のイベント')]),
-    ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど')]),
+    ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど'), row('秘書のアドバイス', () => openNotionList('advice', '秘書のアドバイス'), '栄養・トレーニング・レシピ・日記・遊び')]),
     ...group('教養', [row('マガジン', () => go('mag'), '通勤5分の読み物とミニテスト'), row('読書', () => go('books'), '/book の要約')]),
     ...group('ビジネス', [row('ニュース', () => go('news')), row('企業', () => go('companies'), '候補・深掘り・壁打ち'),
       row('ナレッジ', () => go('know'), '企業・人・業界・職種のつながり'), row('発信', () => go('post'), 'note下書き・X投稿案'), row('新規事業メモ', () => openNotionList('ideas', '新規事業メモ')), row('キャリア', () => go('career'), '実績ログ・職務経歴書')]),
@@ -2010,7 +2011,7 @@ function renderDrawer(links) {
   Object.keys(groups).forEach(g => body.push(h('div', { class: 'dr-group' }, g),
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
   body.push(h('div', { class: 'dr-group' }, '一覧を見る'),
-    h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール'], ['handover', '引き継ぎ（Claude・Gemini）'], ['osrules', 'OSのルール']]
+    h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール'], ['advice', '秘書のアドバイス'], ['handover', '引き継ぎ（Claude・Gemini）'], ['osrules', 'OSのルール']]
       .map(([k, l]) => item(l, () => { openDrawer(false); openNotionList(k, l); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'))),
     h('div', { class: 'dr-list' }, item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, 'ヘルプ'),
@@ -2323,6 +2324,97 @@ function openKnow(it) {
     const blocks = await api('doc', { id: it.id });
     return [groups.length ? h('div', { class: 'card', style: 'padding:12px 14px;margin:4px 0 8px' }, ...groups) : null,
       ...(blocks.length ? blocksToNodes(blocks) : [h('div', { class: 'empty' }, '本文がまだありません')])].filter(Boolean);
+  });
+}
+
+/* 全体の相関図（SVG。ドラッグで移動、ピンチ／ホイール／ボタンで拡大、カテゴリで絞り込み、点をタップで開く） */
+const KNOW_COLOR = { co: '#2383E2', pp: '#D9730D', ind: '#0F7B6C', role: '#9065B0' };
+function knowLayout(nodes, edges) {
+  const n = nodes.length, R = 60 + 22 * Math.sqrt(n);
+  const cats = Object.keys(KNOW_T);
+  nodes.forEach((d, i) => { const a = (cats.indexOf(d.t) / cats.length) * 2 * Math.PI + i * 0.37; const r = R * (0.4 + 0.6 * ((i * 7919) % 97) / 97); d.x = Math.cos(a) * r; d.y = Math.sin(a) * r; d.vx = 0; d.vy = 0; });
+  const steps = n > 200 ? 160 : 260;
+  for (let s = 0; s < steps; s++) {
+    const cool = 1 - s / steps;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; let d2 = dx * dx + dy * dy || 0.01;
+      if (d2 > 90000) continue;
+      const f = 900 / d2; dx *= f; dy *= f; a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy;
+    }
+    edges.forEach(e => { const a = e.a, b = e.b, dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 70) * 0.05 / d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; });
+    nodes.forEach(d => { d.vx -= d.x * 0.004; d.vy -= d.y * 0.004; const m = Math.min(12, Math.hypot(d.vx, d.vy)) * cool, sp = Math.hypot(d.vx, d.vy) || 1; d.x += d.vx / sp * m; d.y += d.vy / sp * m; d.vx *= 0.5; d.vy *= 0.5; });
+  }
+}
+function openKnowGraph() {
+  return openPanel('全体の相関図', null, async () => {
+    if (!S.know) { S.know = await api('know'); }
+    const NS = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const all = [], byId = {};
+    for (const t in KNOW_T) for (const it of S.know[t] || []) { const d = { id: nid(it.id), it, t }; all.push(d); byId[d.id] = d; }
+    const allEdges = [], seen = {};
+    all.forEach(d => Object.values(d.it.rel || {}).flat().forEach(id => { const b = byId[nid(id)]; if (!b || b === d) return; const k = [d.id, b.id].sort().join('|'); if (seen[k]) return; seen[k] = 1; allEdges.push({ a: d, b }); }));
+    if (!all.length) return [h('div', { class: 'empty' }, 'まだナレッジがありません（Claude Code で /research）')];
+    const deg = {}; allEdges.forEach(e => { deg[e.a.id] = (deg[e.a.id] || 0) + 1; deg[e.b.id] = (deg[e.b.id] || 0) + 1; });
+    const on = Object.fromEntries(Object.keys(KNOW_T).map(t => [t, true]));
+    let onlyLinked = false, view = { x: 0, y: 0, k: 1 }, sel = null;
+    const svg = el('svg', { width: '100%', height: '100%', style: 'touch-action:none;display:block;background:#F7F6F3;border-radius:12px' });
+    const g = el('g', {}); svg.appendChild(g);
+    const box = h('div', { style: 'position:relative;height:62vh;min-height:360px;border:1px solid #E9E9E7;border-radius:12px;overflow:hidden' });
+    box.appendChild(svg);
+    const apply = () => g.setAttribute('transform', 'translate(' + view.x + ',' + view.y + ') scale(' + view.k + ')');
+    let shown = [];
+    const fit = () => {
+      if (!shown.length) return; const r = svg.getBoundingClientRect(), W = r.width || 360, H = r.height || 420;
+      const xs = shown.map(d => d.x), ys = shown.map(d => d.y), x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + 40, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + 30;
+      view.k = Math.min(2.5, Math.max(0.15, Math.min(W / (x1 - x0), H / (y1 - y0)))); view.x = W / 2 - (x0 + x1) / 2 * view.k; view.y = H / 2 - (y0 + y1) / 2 * view.k; apply();
+    };
+    const draw = () => {
+      shown = all.filter(d => on[d.t] && (!onlyLinked || deg[d.id]));
+      const vis = new Set(shown.map(d => d.id)), edges = allEdges.filter(e => vis.has(e.a.id) && vis.has(e.b.id));
+      knowLayout(shown, edges);
+      const nb = new Set(); if (sel) { nb.add(sel.id); edges.forEach(e => { if (e.a === sel) nb.add(e.b.id); if (e.b === sel) nb.add(e.a.id); }); }
+      g.replaceChildren();
+      edges.forEach(e => { const hi = sel && (e.a === sel || e.b === sel); g.appendChild(el('line', { x1: e.a.x, y1: e.a.y, x2: e.b.x, y2: e.b.y, stroke: hi ? '#37352F' : '#C9C8C4', 'stroke-width': hi ? 1.6 : 0.8, opacity: sel && !hi ? 0.25 : 1 })); });
+      shown.forEach(d => {
+        const dim = sel && !nb.has(d.id), r = 5 + Math.min(9, (deg[d.id] || 0) * 1.2);
+        const c = el('g', { 'data-id': d.id, style: 'cursor:pointer', opacity: dim ? 0.25 : 1 });
+        c.appendChild(el('circle', { cx: d.x, cy: d.y, r, fill: KNOW_COLOR[d.t], stroke: '#fff', 'stroke-width': 1.5 }));
+        const tx = el('text', { x: d.x, y: d.y - r - 3, 'text-anchor': 'middle', 'font-size': 10, fill: '#37352F', 'paint-order': 'stroke', stroke: '#F7F6F3', 'stroke-width': 3 });
+        tx.textContent = String(d.it.name).slice(0, 14); c.appendChild(tx); g.appendChild(c);
+      });
+      info.textContent = sel ? sel.it.name + '（' + KNOW_T[sel.t] + '・つながり ' + (deg[sel.id] || 0) + '）をもう一度タップで開く' : shown.length + '件・線 ' + edges.length + '本。点をタップでつながりを強調';
+    };
+    // 操作：1本指＝移動、2本指＝拡大縮小、ホイール＝拡大縮小、タップ＝選択→もう一度で開く
+    const pts = new Map(); let moved = 0, pinch = null;
+    const zoomAt = (cx, cy, f) => { const k = Math.min(6, Math.max(0.1, view.k * f)); view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply(); };
+    svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+    svg.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      if (pts.size === 1) { view.x += e.clientX - p.x; view.y += e.clientY - p.y; moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y); apply(); }
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = svg.getBoundingClientRect(); zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, d / pinch); pinch = d; moved = 99; }
+    });
+    const up = e => {
+      const wasTap = pts.size === 1 && moved < 8; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (!wasTap) return;
+      const t = document.elementFromPoint(e.clientX, e.clientY), gg = t && t.closest && t.closest('g[data-id]');
+      if (!gg) { if (sel) { sel = null; draw(); } return; }
+      const d = byId[gg.getAttribute('data-id')];
+      if (sel === d) openKnow(d.it); else { sel = d; draw(); }
+    };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = null; });
+    svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+    const info = h('div', { class: 'muted', style: 'font-size:12px;margin:8px 2px' });
+    const chips = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px' });
+    const renderChips = () => chips.replaceChildren(
+      ...Object.keys(KNOW_T).map(t => { const b = h('button', { class: 'chip' + (on[t] ? ' on' : ''), style: 'height:32px;font-size:13px', onclick: () => { on[t] = !on[t]; if (!Object.values(on).some(Boolean)) on[t] = true; sel = null; renderChips(); draw(); fit(); } });
+        b.insertAdjacentHTML('beforeend', '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + KNOW_COLOR[t] + ';margin-right:6px"></span>'); b.append(KNOW_T[t] + ' ' + all.filter(d => d.t === t).length); return b; }),
+      h('button', { class: 'chip' + (onlyLinked ? ' on' : ''), style: 'height:32px;font-size:13px', onclick: () => { onlyLinked = !onlyLinked; sel = null; renderChips(); draw(); fit(); } }, 'つながりのある点だけ'));
+    const zb = (label, fn) => h('button', { class: 'btn', style: 'flex:1;height:36px', onclick: fn }, label);
+    const mid = f => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); };
+    renderChips(); draw();
+    requestAnimationFrame(() => requestAnimationFrame(fit));
+    return [chips, box, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, zb('＋', () => mid(1.3)), zb('－', () => mid(1 / 1.3)), zb('全体', fit)), info];
   });
 }
 
