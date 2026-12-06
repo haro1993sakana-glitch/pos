@@ -1958,7 +1958,7 @@ function renderX() {
   const list = S.x;
   if (!list.length) {
     $('xlist').replaceChildren(h('div', { class: 'card' }, h('div', { class: 'empty' },
-      S.home && S.home.xCount == null ? 'X投稿予約がまだつながっていません。手順書 setup_phase5.md の Step 5 を行ってください。' : '案はありません。Claude Code で「/x」と頼むと作ります。')));
+      '案はありません。Claude Code で「/x」と頼むと作ります。')));
     return;
   }
   // 今日出す（予定日が今日）→ 出し忘れ（過ぎている）→ これから・日時未定 の順にまとめる
@@ -2010,7 +2010,7 @@ function renderDrawer(links) {
   Object.keys(groups).forEach(g => body.push(h('div', { class: 'dr-group' }, g),
     h('div', { class: 'dr-list' }, ...groups[g].map(l => item(l.label, () => openUrl(l.url), ICON_LINK)))));
   body.push(h('div', { class: 'dr-group' }, '一覧を見る'),
-    h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール']]
+    h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール'], ['handover', '引き継ぎ（Claude・Gemini）'], ['osrules', 'OSのルール']]
       .map(([k, l]) => item(l, () => { openDrawer(false); openNotionList(k, l); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'))),
     h('div', { class: 'dr-list' }, item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, 'ヘルプ'),
