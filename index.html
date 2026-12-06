@@ -524,6 +524,35 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 .qc-in{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom))}
 .qc-go{width:100%;height:150px;border-radius:18px;background:#2F3437;color:#FFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px}
 .qc-go svg{width:40px;height:40px}
+/* スケジュール（縦のカレンダー） */
+.dnav{display:flex;align-items:center;gap:6px;margin:4px 0 10px}
+.dnav .dt{flex:1;text-align:center;font-weight:800;font-size:17px}
+.dnav .dt small{display:block;font-size:12px;color:var(--sub);font-weight:600}
+.dstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 12px}
+.dstrip button{padding:6px 0;border-radius:8px;font-size:12px;color:var(--sub);text-align:center;line-height:1.3}
+.dstrip button b{display:block;font-size:15px;color:var(--ink)}
+.dstrip button.on{background:var(--accent);color:#fff}.dstrip button.on b{color:#fff}
+.dstrip button.td b{text-decoration:underline}
+.allday{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.allday span{background:#E7F3F8;color:#1F6C9F;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.allday span.f{background:#FBECDD;color:#9A5B22}
+.vcal{position:relative;border-top:1px solid var(--line)}
+.vcal .hr{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:10px;color:var(--sub)}
+.vcal .hr span{position:absolute;top:-7px;left:0;background:var(--bg);padding-right:4px}
+.vcal .ev{position:absolute;left:44px;right:4px;background:#E7F3F8;border-left:3px solid #1F6C9F;border-radius:6px;padding:2px 6px;font-size:12px;overflow:hidden;line-height:1.35}
+.vcal .ev.f{background:#FBECDD;border-left-color:#9A5B22}
+.vcal .ev b{font-weight:700}.vcal .ev small{color:var(--sub);margin-left:4px}
+.vcal .ac{position:absolute;left:44px;right:4px;font-size:12px;display:flex;align-items:center;gap:6px;pointer-events:none}
+.vcal .ac i{width:8px;height:8px;border-radius:50%;background:#448361;flex:none}
+.vcal .ac.p i{background:#337EA9}.vcal .ac.d i{background:#9F6B53}
+.vcal .ac span{background:rgba(255,255,255,.85);padding:0 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcal .nowl{position:absolute;left:40px;right:0;border-top:2px solid #D44C47}
+.vcal .nowl::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:#D44C47}
+.addf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.addf .inp{font-size:15px;padding:10px 12px}
+.addf .full{grid-column:1/-1}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--sub);margin:6px 2px 0}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -597,6 +626,35 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
     </section>
 
     <!-- ライフ（暮らし） -->
+    <!-- スケジュール -->
+    <section class="view" data-view="sched">
+      <div class="dnav"><button class="btn sm" id="dPrev" aria-label="前の日">‹</button><div class="dt" id="dTitle"></div><button class="btn sm" id="dNext" aria-label="次の日">›</button></div>
+      <div class="dstrip" id="dStrip"></div>
+      <div class="row" style="margin:0 0 10px"><button class="btn sm" id="dToday">今日</button><input type="date" class="inp" id="dPick" style="flex:1;font-size:14px;padding:6px 10px"><button class="btn sm primary" id="dAddBtn">＋ 予定</button></div>
+      <div class="allday" id="dAll"></div>
+      <div class="card" style="padding:10px 10px 10px 8px"><div class="vcal" id="dCal"></div>
+        <div class="legend"><span><i style="background:#1F6C9F"></i>予定</span><span><i style="background:#448361"></i>したこと</span><span><i style="background:#337EA9"></i>これから</span><span><i style="background:#9F6B53"></i>終えたやること</span></div></div>
+      <div class="card hidden" id="dAdd" style="margin-top:12px">
+        <div class="addf">
+          <input class="inp full" id="aTitle" placeholder="予定の名前（例：歯医者）" maxlength="100">
+          <input type="date" class="inp full" id="aDate">
+          <input type="time" class="inp" id="aStart" step="900"><input type="time" class="inp" id="aEnd" step="900">
+          <label class="row full muted" style="font-size:13px"><input type="checkbox" id="aFam"> 家族のイベントにする（カレンダーに「【家族】」で入ります）</label>
+          <button class="btn primary full" id="aSave">カレンダーに入れる</button>
+        </div>
+        <p class="muted" style="margin:8px 2px 0;font-size:12px">時刻を空けると終日の予定になります。</p>
+      </div>
+      <div class="sec"><h2>家族のイベント</h2><span class="muted">120日先まで</span></div>
+      <div class="card" id="famList"><div class="sk"></div><div class="sk" style="width:70%"></div></div>
+      <div class="card" style="margin-top:10px">
+        <div class="addf">
+          <input class="inp full" id="fTitle" placeholder="例：動物園・保育園の運動会" maxlength="80">
+          <input type="date" class="inp" id="fDate"><input type="time" class="inp" id="fStart" step="900">
+          <button class="btn full" id="fSave">家族のイベントを足す</button>
+        </div>
+      </div>
+    </section>
+
     <section class="view" data-view="life">
       <div class="sec" style="margin-top:6px"><h2>今週の予定</h2><button class="more" id="calOpen">カレンダー</button></div>
       <div id="lifeWeek"><div class="card"><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>
@@ -679,10 +737,10 @@ main{padding:10px 18px calc(var(--tab) + var(--safe-b) + 96px)}
 
   <nav class="tabs"><div class="tabs-in">
     <button class="tab on" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+    <button class="tab" data-tab="sched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h3M8 16.5h6"/></svg>予定</button>
     <button class="tab" data-tab="lifeg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>ライフ</button>
     <button class="tab" data-tab="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>教養</button>
     <button class="tab" data-tab="biz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/></svg>ビジネス<span class="badge hidden" id="xBadge"></span></button>
-    <button class="tab" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></svg>記録</button>
     <button class="tab" data-tab="hub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>すべて</button>
   </div></nav>
 
@@ -779,7 +837,7 @@ function openUrl(url) { if (url) window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
-const TITLES = { home: 'ホーム', lifeg: 'ライフ', learn: '教養', biz: 'ビジネス', log: '記録', hub: 'すべて' };
+const TITLES = { home: 'ホーム', sched: 'スケジュール', lifeg: 'ライフ', learn: '教養', biz: 'ビジネス', log: '記録', hub: 'すべて' };
 // 下のタブ（グループ）→ 上の切り替え
 const GROUPS = { lifeg: ['life', 'ent'], learn: ['mag', 'books'], biz: ['news', 'companies', 'know', 'post', 'career'] };
 const SEG_LABEL = { life: '暮らし', ent: '趣味', mag: 'マガジン', books: '読書', career: 'キャリア', news: 'ニュース', companies: '企業', know: 'ナレッジ', post: '発信' };
@@ -800,7 +858,8 @@ function go(tab) {
     seg.style.gridTemplateColumns = 'repeat(' + GROUPS[g].length + ',1fr)';
     seg.replaceChildren(...GROUPS[g].map(t => h('button', { class: t === tab ? 'on' : '', onclick: () => go(t) }, SEG_LABEL[t])));
   }
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === (g || tab)));
+  const hl = tab === 'log' ? 'hub' : (g || tab);   // 記録は「すべて」の中
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === hl));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === tab));
   $('title').textContent = TITLES[g || tab] || '';
   window.scrollTo({ top: 0 });
@@ -830,6 +889,7 @@ async function load(tab, force) {
   const btn = $('refreshBtn'); btn.classList.add('spin');
   try {
     if (tab === 'hub') { renderHub(); return; }
+    if (tab === 'sched') { await loadSched(force); return; }
     if (tab === 'home') { if (force || !S.homeFresh) { S.home = await api('home'); S.homeFresh = true; LS.set('home', S.home); } renderHome(); return; }
     // 前回のデータをすぐ表示 → 裏で最新を取って差し替え（開いた瞬間に読める）
     const T = TAB_DATA[tab]; if (!T) return;
@@ -1021,16 +1081,137 @@ function renderHub() {
       tile('talk', '話して記録', () => openTalk()),
       tile('cam', '食事を撮る', () => $('camIn').click()),
       tile('chat', '秘書に相談', focusChat),
-      tile('cal', '今週の予定', () => go('life'))),
+      tile('cal', 'スケジュール', () => go('sched'))),
+    ...group('予定', [row('スケジュール', () => go('sched'), '1日の縦のカレンダー・予定を入れる・家族のイベント')]),
     ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど')]),
     ...group('教養', [row('マガジン', () => go('mag'), '通勤5分の読み物とミニテスト'), row('読書', () => go('books'), '/book の要約')]),
     ...group('ビジネス', [row('ニュース', () => go('news')), row('企業', () => go('companies'), '候補・深掘り・壁打ち'),
       row('ナレッジ', () => go('know'), '企業・人・業界・職種のつながり'), row('発信', () => go('post'), 'note下書き・X投稿案'), row('新規事業メモ', () => openNotionList('ideas', '新規事業メモ')), row('キャリア', () => go('career'), '実績ログ・職務経歴書')]),
     ...group('からだ', [row('記録', () => go('log'), 'カロリー・睡眠・体重'), row('今日の記録を入力', () => openFlow(null, true))]),
+    ...group('家', [row('家計', () => openMoney(), 'マネーフォワードのCSV・5分類・未分類の振り分け'), row('家の設備', () => openHome(), '点検・交換・保証の期日')]),
     ...group('Notion・アプリ', links.map(l => row(l.label, () => openUrl(l.url), l.group === 'Notion' ? 'Notion' : '', true))),
     ...group('設定', [row('すべて更新', () => { S.fresh = {}; S.homeFresh = false; load(S.tab, true); toast('更新しています'); }),
       row('使い方・LINEのコマンド', () => { openDrawer(true); renderHelp(links); }), row('合言葉を入れ直す', () => logout(''))]));
 }
+
+/* ───────── 家計（Money_Log） ───────── */
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+function openMoney(month) {
+  const box = h('div');
+  const draw = d => {
+    const max = Math.max(1, ...d.cats.map(c => d.sum[c] || 0), d.sum['未分類'] || 0);
+    const bar = (label, v) => h('div', { style: 'margin:8px 0' }, h('div', { class: 'row', style: 'font-size:13px' }, h('span', { style: 'flex:1' }, label), h('b', null, yen(v))),
+      h('div', { style: 'height:6px;background:var(--line);border-radius:3px;margin-top:4px' }, h('div', { style: 'height:6px;border-radius:3px;background:' + (label === '未分類' ? '#D44C47' : 'var(--accent)') + ';width:' + (v / max * 100) + '%' })));
+    const sel = h('select', { class: 'inp', style: 'font-size:14px;padding:6px 10px;flex:1', onchange: e => reload(e.target.value) },
+      ...(d.months.length ? d.months : [d.month]).map(m => { const o = h('option', { value: m }, m.replace('-', '年') + '月'); if (m === d.month) o.selected = true; return o; }));
+    const imp = h('button', { class: 'btn sm', onclick: async () => { imp.disabled = true; try { const r = await api('moneyImport'); toast(r.added ? r.added + '件取り込みました' : '新しいCSVはありません'); reload(d.month); } catch (e) { toast('取り込めませんでした'); } finally { imp.disabled = false; } } }, 'CSVを今すぐ読む');
+    const un = d.unclassified.map(it => {
+      const learn = h('input', { type: 'checkbox' }); learn.checked = true;
+      return h('div', { class: 'card', style: 'margin:8px 0;padding:12px' },
+        h('div', { class: 'row' }, h('b', { style: 'flex:1;min-width:0;font-size:14px' }, it.item), h('b', null, yen(-it.amount))),
+        h('div', { class: 'muted', style: 'font-size:12px' }, it.date + (it.mf ? '・MF：' + it.mf : '')),
+        h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px' }, ...d.cats.map(c => h('button', { class: 'btn sm', onclick: async () => {
+          try { const r = await api('moneySet', { id: it.id, cat: c, learn: learn.checked }); toast(c + ' にしました' + (r.more ? '（同じお店 ' + r.more + '件も）' : '')); reload(d.month); }
+          catch (e) { toast(e.message || '保存できませんでした'); } } }, c))),
+        h('label', { class: 'row muted', style: 'font-size:12px;margin-top:6px' }, learn, 'このお店を覚える（次から自動で振り分け）'));
+    });
+    box.replaceChildren(
+      h('div', { class: 'row', style: 'margin-bottom:10px' }, sel, imp),
+      h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { class: 'muted', style: 'flex:1' }, '支出の合計'), h('b', { style: 'font-size:20px' }, yen(d.total))),
+        d.income ? h('div', { class: 'muted', style: 'font-size:12px;text-align:right' }, '収入 ' + yen(d.income)) : null,
+        ...d.cats.map(c => bar(c, d.sum[c] || 0)), d.sum['未分類'] ? bar('未分類', d.sum['未分類']) : null),
+      h('div', { class: 'sec' }, h('h2', null, '未分類'), h('span', { class: 'muted' }, d.unclassified.length + '件')),
+      ...(un.length ? un : [h('div', { class: 'empty' }, '未分類はありません')]),
+      h('div', { class: 'sec' }, h('h2', null, 'この月の明細')),
+      h('div', { class: 'card' }, ...(d.recent.length ? d.recent.map(it => h('div', { class: 'fam' }, h('div', { class: 'fam-d' }, it.date.slice(5).replace('-', '/')),
+        h('div', { style: 'flex:1;min-width:0' }, h('div', null, it.item), h('div', { class: 'muted', style: 'font-size:11px' }, (it.cat || '未分類') + (it.rule && it.rule !== '手動' ? '・' + it.rule : ''))),
+        h('b', null, yen(-it.amount)))) : [h('div', { class: 'empty' }, 'この月の明細はまだありません。Drive の 04_MoneyForward_CSV に CSV を置くと、毎晩21時に読み込みます')])));
+  };
+  const reload = async m => { try { draw(await api('money', { month: m })); } catch (e) { toast('読み込めませんでした'); } };
+  return openPanel('家計', null, async () => { draw(await api('money', { month })); return [box]; });
+}
+
+/* ───────── 家の設備（Home_Master） ───────── */
+function openHome() {
+  const box = h('div');
+  const when = n => n == null ? '' : n < 0 ? (-n) + '日過ぎ' : n === 0 ? '今日' : 'あと' + n + '日';
+  const draw = list => box.replaceChildren(...(list.length ? list.map(x => h('div', { class: 'card', style: 'margin:8px 0;padding:12px' },
+    h('div', { class: 'row' }, h('b', { style: 'flex:1' }, x.name), x.dueIn != null ? h('span', { class: 'muted', style: 'font-weight:800;color:' + (x.dueIn <= 7 ? '#C4554D' : 'var(--sub)') }, when(x.dueIn)) : null),
+    h('div', { class: 'muted', style: 'font-size:12px;line-height:1.6' }, [x.cat, x.model, x.due ? '次の点検 ' + x.due : '', x.cycle ? x.cycle + 'か月ごと' : '', x.warranty ? '保証 ' + x.warranty + '（' + when(x.warrantyIn) + '）' : '', x.vendor].filter(Boolean).join('・')),
+    h('div', { class: 'row', style: 'margin-top:8px' }, x.manual ? h('button', { class: 'btn sm', onclick: () => openUrl(x.manual) }, '説明書') : null, h('span', { class: 'spacer' }),
+      x.cycle ? h('button', { class: 'btn sm primary', onclick: async () => { try { draw(await api('homeDone', { id: x.id })); toast('次の期日を更新しました'); } catch (e) { toast(e.message); } } }, '点検・交換した') : null)))
+    : [h('div', { class: 'empty', style: 'line-height:1.7' }, 'まだ登録がありません。スプレッドシート PersonalOS_Master_DB の「Home_Master」に、設備名・設置日・周期（月）などを書くとここに並びます')]));
+  return openPanel('家の設備', null, async () => { draw(await api('homeList')); return [box]; });
+}
+
+/* ───────── スケジュール ───────── */
+const ymdL = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addD = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymdL(d); };
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+S.sDate = ymdL(new Date()); S.days = {};
+async function loadSched(force) {
+  const date = S.sDate;
+  renderSched();
+  if (!S.fam || force) api('famList').then(f => { S.fam = f; renderFam(); }).catch(() => { $('famList').replaceChildren(h('div', { class: 'empty' }, '読み込めませんでした')); });
+  else renderFam();
+  if (S.days[date] && !force) return;
+  try { S.days[date] = await api('day', { date }); } catch (e) { toast('予定を読み込めませんでした'); return; }
+  if (S.sDate === date) renderSched();
+}
+function setDay(date) { S.sDate = date; loadSched(false); }
+function renderSched() {
+  const date = S.sDate, d = S.days[date], today = ymdL(new Date());
+  const dt = new Date(date + 'T00:00:00'), wd = '日月火水木金土';
+  $('dTitle').replaceChildren((dt.getMonth() + 1) + '月' + dt.getDate() + '日（' + wd[dt.getDay()] + '）',
+    h('small', null, date === today ? '今日' : date === addD(today, 1) ? '明日' : date === addD(today, -1) ? '昨日' : ''));
+  const st = addD(date, -3);
+  $('dStrip').replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(i => { const x = addD(st, i), xd = new Date(x + 'T00:00:00');
+    return h('button', { class: (x === date ? 'on' : '') + (x === today ? ' td' : ''), onclick: () => setDay(x) }, wd[xd.getDay()], h('b', null, xd.getDate())); }));
+  $('dPick').value = date;
+  if (!d) { $('dAll').replaceChildren(); $('dCal').replaceChildren(h('div', { class: 'sk', style: 'margin:12px 0 0 44px' }), h('div', { class: 'sk', style: 'margin:8px 0 0 44px;width:60%' })); $('dCal').style.height = 'auto'; return; }
+  $('dAll').replaceChildren(...d.events.filter(e => e.allDay).map(e => h('span', { class: e.family ? 'f' : '' }, '終日 ' + e.title)));
+  // 表示する時間帯：6〜23時（予定や記録がはみ出すなら広げる）
+  const ts = [...d.events.filter(e => !e.allDay).flatMap(e => [toMin(e.start), toMin(e.end)]), ...d.acts.map(a => toMin(a.time)), ...d.done.map(x => toMin(x.time))].filter(x => x != null);
+  const H0 = Math.min(6, ...ts.map(t => Math.floor(t / 60))), H1 = Math.max(23, ...ts.map(t => Math.ceil(t / 60)));
+  const PX = 48, y = m => (m - H0 * 60) / 60 * PX, kids = [];
+  for (let hr = H0; hr <= H1; hr++) kids.push(h('div', { class: 'hr', style: 'top:' + y(hr * 60) + 'px' }, h('span', null, hr + ':00')));
+  // 重なる予定は横に並べる
+  const evs = d.events.filter(e => !e.allDay).map(e => ({ ...e, s: toMin(e.start), e2: Math.max(toMin(e.end) || 0, toMin(e.start) + 20) }));
+  const cols = []; evs.forEach(e => { let c = 0; while (cols[c] && cols[c] > e.s) c++; cols[c] = e.e2; e.col = c; });
+  evs.forEach(e => { const n = evs.filter(o => o.s < e.e2 && e.s < o.e2).reduce((m, o) => Math.max(m, o.col + 1), 1);
+    kids.push(h('div', { class: 'ev' + (e.family ? ' f' : ''), style: 'top:' + y(e.s) + 'px;height:' + Math.max(18, y(e.e2) - y(e.s) - 2) + 'px;left:calc(44px + ' + e.col + ' * (100% - 48px) / ' + n + ');right:auto;width:calc((100% - 48px) / ' + n + ' - 3px)' },
+      h('b', null, e.title), h('small', null, e.start + '〜' + e.end), e.place ? h('div', { class: 'muted', style: 'font-size:11px' }, e.place) : null)); });
+  d.acts.filter(a => a.time).forEach(a => kids.push(h('div', { class: 'ac' + (a.kind === 'これから' ? ' p' : ''), style: 'top:' + (y(toMin(a.time)) - 8) + 'px' }, h('i'), h('span', null, a.time + ' ' + a.text))));
+  d.done.filter(x => x.time).forEach(x => kids.push(h('div', { class: 'ac d', style: 'top:' + (y(toMin(x.time)) - 8) + 'px' }, h('i'), h('span', null, x.time + ' ✓ ' + x.text + (x.minutes ? '（' + x.minutes + '分）' : '')))));
+  if (date === today) { const n = new Date(); kids.push(h('div', { class: 'nowl', style: 'top:' + y(n.getHours() * 60 + n.getMinutes()) + 'px' })); }
+  const cal = $('dCal'); cal.style.height = (y(H1 * 60) + 18) + 'px'; cal.replaceChildren(...kids);
+  if (!S.sScrolled && date === today) { S.sScrolled = true; }
+}
+function renderFam() {
+  const f = S.fam || [];
+  $('famList').replaceChildren(...(f.length ? f.map(e => h('div', { class: 'fam' },
+    h('div', { class: 'fam-d' + (e.days <= 7 ? ' soon' : '') }, e.days === 0 ? '今日' : 'あと' + e.days + '日'),
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:700' }, e.name + (e.src === '記念日' && e.kind ? 'の' + e.kind : '')),
+      h('div', { class: 'muted', style: 'font-size:12px' }, e.md + '（' + e.wd + '）' + (e.sub ? '・' + e.sub : '') + (e.rel ? '・' + e.rel : '') + '・' + (e.src || ''))))) : [h('div', { class: 'empty' }, '120日以内の家族のイベントはありません')]));
+}
+async function calAddFlow(title, date, start, end, fam) {
+  if (!title.trim()) return toast('名前を入れてください');
+  if (!date) return toast('日付を入れてください');
+  const r = await api(fam ? 'famAdd' : 'calAdd', { title, date, start, end, allDay: !start });
+  if (r && r.ok) { toast('カレンダーに入れました'); delete S.days[date]; S.fam = null; if (S.tab === 'sched') { S.sDate = date; loadSched(true); } return true; }
+  if (r && r.url) { toast('カレンダーの作成画面を開きます'); openUrl(r.url); return true; }
+}
+$('dPrev').onclick = () => setDay(addD(S.sDate, -1));
+$('dNext').onclick = () => setDay(addD(S.sDate, 1));
+$('dToday').onclick = () => setDay(ymdL(new Date()));
+$('dPick').onchange = e => { if (e.target.value) setDay(e.target.value); };
+$('dAddBtn').onclick = () => { const f = $('dAdd'); f.classList.toggle('hidden'); if (!f.classList.contains('hidden')) { $('aDate').value = S.sDate; $('aTitle').focus(); } };
+$('aSave').onclick = async () => { const b = $('aSave'); b.disabled = true;
+  try { if (await calAddFlow($('aTitle').value, $('aDate').value, $('aStart').value, $('aEnd').value, $('aFam').checked)) { $('aTitle').value = ''; $('aStart').value = ''; $('aEnd').value = ''; $('dAdd').classList.add('hidden'); } }
+  catch (e) { toast(e.message || '入れられませんでした'); } finally { b.disabled = false; } };
+$('fSave').onclick = async () => { const b = $('fSave'); b.disabled = true;
+  try { if (await calAddFlow($('fTitle').value, $('fDate').value, $('fStart').value, '', true)) { $('fTitle').value = ''; $('fStart').value = ''; } }
+  catch (e) { toast(e.message || '入れられませんでした'); } finally { b.disabled = false; } };
 
 /* ───────── ライフ ───────── */
 const CAL_URL = 'https://calendar.google.com/calendar/r';
@@ -2295,7 +2476,7 @@ function start() {
   if (act) history.replaceState(null, '', location.pathname);
   if (act === 'talk') openTalk();
   else if (act === 'meal') $('qc').classList.add('on');   // カメラはタップが必要なので大きなボタンを出す
-  else if (act === 'week') go('life');
+  else if (act === 'week') go('sched');
 }
 $('qcGo').onclick = () => $('camIn').click();
 $('qcPick').onclick = () => $('photoIn').click();
