@@ -1083,7 +1083,7 @@ function renderHub() {
       tile('talk', '食事を撮る', () => $('camIn').click()),
       tile('cal', 'スケジュール', () => go('sched'))),
     ...group('予定', [row('スケジュール', () => go('sched'), '1日の縦のカレンダー・予定を入れる・家族のイベント')]),
-    ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど'), row('秘書のアドバイス', () => openNotionList('advice', '秘書のアドバイス'), '栄養・トレーニング・レシピ・日記・遊び')]),
+    ...group('ライフ', [row('暮らし', () => go('life'), '予定・家族のイベント・週末ごはん・家庭ルール'), row('趣味', () => go('ent'), '本・映画・アニメなど'), row('日記', () => openDiary(), '家族・子ども・気持ちの記録。探す・人で絞る・1年前の今月'), row('秘書のアドバイス', () => openNotionList('advice', '秘書のアドバイス'), '栄養・トレーニング・レシピ・日記・遊び')]),
     ...group('教養', [row('マガジン', () => go('mag'), '通勤5分の読み物とミニテスト'), row('読書', () => go('books'), '/book の要約')]),
     ...group('ビジネス', [row('ニュース', () => go('news')), row('企業', () => go('companies'), '候補・深掘り・壁打ち'),
       row('ナレッジ', () => go('know'), '企業・人・業界・職種のつながり'), row('発信', () => go('post'), 'note下書き・X投稿案'), row('新規事業メモ', () => openNotionList('ideas', '新規事業メモ')), row('キャリア', () => go('career'), '実績ログ・職務経歴書')]),
@@ -1612,6 +1612,42 @@ function openNotionList(key, label) {
   });
 }
 
+/* 日記（家族・プライベート）。検索・人やタグで絞り込み・月ごと、タップで全文 */
+function openDiary() {
+  const st = { q: '', tag: '' };
+  return openPanel('日記', null, async () => {
+    const d = await api('diary'), items = d.items || [];
+    if (!items.length) return [h('div', { class: 'empty', style: 'line-height:1.7' }, 'まだありません。claude.ai か Gemini で家族のことや気持ちを話すと、ここに貯まります')];
+    const cnt = {}; items.forEach(x => x.tags.forEach(t => cnt[t] = (cnt[t] || 0) + 1));
+    const tags = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 12);
+    const list = h('div'), chips = h('div', { style: 'display:flex;gap:6px;overflow-x:auto;margin:8px 0 10px;padding-bottom:2px' });
+    const q = h('input', { class: 'inp', type: 'search', placeholder: 'ことばで探す（例：保育園、寝かしつけ）', oninput: () => { st.q = q.value.trim(); draw(); } });
+    // 去年・半年前の今ごろ
+    const ago = (m) => { const t = new Date(); t.setMonth(t.getMonth() - m); return t.toISOString().slice(0, 7); };
+    const memo = [[12, '1年前の今月'], [6, '半年前の今月']].map(([m, l]) => [l, items.filter(x => x.date.slice(0, 7) === ago(m))]).filter(([, a]) => a.length);
+    const card = x => {
+      const body = h('div', { style: 'white-space:pre-wrap;font-size:14px;line-height:1.7;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden' }, x.text);
+      let open = false;
+      return h('button', { class: 'card', style: 'display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px', onclick: () => {
+        open = !open; body.style.webkitLineClamp = open ? 'unset' : '3'; body.style.display = open ? 'block' : '-webkit-box'; } },
+        h('div', { class: 'muted', style: 'font-size:12px' }, [md(x.date), ...x.tags].filter(Boolean).join(' · ')),
+        h('div', { style: 'font-weight:700;margin-top:2px' }, x.title), x.text ? body : null);
+    };
+    const draw = () => {
+      chips.replaceChildren(...['', ...tags].map(t => h('button', { class: 'chip' + (st.tag === t ? ' on' : ''), style: 'flex:none;height:32px;font-size:13px',
+        onclick: () => { st.tag = t; draw(); } }, t ? t + ' ' + cnt[t] : 'すべて ' + items.length)));
+      const hit = items.filter(x => (!st.tag || x.tags.includes(st.tag)) && (!st.q || (x.title + x.text + x.tags.join(' ')).includes(st.q)));
+      const months = {}; hit.forEach(x => (months[x.date.slice(0, 7)] = months[x.date.slice(0, 7)] || []).push(x));
+      const out = [];
+      if (!st.q && !st.tag) memo.forEach(([l, a]) => out.push(h('div', { class: 'dr-group' }, l + '（' + a.length + '件）'), ...a.slice(0, 3).map(card)));
+      Object.keys(months).forEach(m => out.push(h('div', { class: 'dr-group' }, m.replace('-', '年') + '月（' + months[m].length + '件）'), ...months[m].map(card)));
+      list.replaceChildren(...(out.length ? out : [h('div', { class: 'empty' }, '見つかりませんでした')]));
+    };
+    draw();
+    return [q, chips, list];
+  });
+}
+
 /* 1週間の予定 */
 function openWeek() {
   return openPanel('1週間の予定', null, async () => {
@@ -2013,7 +2049,7 @@ function renderDrawer(links) {
   body.push(h('div', { class: 'dr-group' }, '一覧を見る'),
     h('div', { class: 'dr-list' }, ...[['ideas', '新規事業メモ'], ['books', '読書ノート'], ['career', 'キャリアログ'], ['note', 'note下書き'], ['growth', '企業候補'], ['rules', '家庭ルール'], ['advice', '秘書のアドバイス'], ['handover', '引き継ぎ（Claude・Gemini）'], ['osrules', 'OSのルール']]
       .map(([k, l]) => item(l, () => { openDrawer(false); openNotionList(k, l); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'))),
-    h('div', { class: 'dr-list' }, item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
+    h('div', { class: 'dr-list' }, item('日記（家族・プライベート）', () => { openDrawer(false); openDiary(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>'), item('1週間の予定', () => { openDrawer(false); openWeek(); }, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, 'ヘルプ'),
     h('div', { class: 'dr-list' }, item('使い方・LINEのコマンド', () => renderHelp(links), '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>')));
   body.push(h('div', { class: 'dr-group' }, '設定'),
