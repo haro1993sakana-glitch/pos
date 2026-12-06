@@ -775,7 +775,7 @@ function fmtH(x) { return x == null ? '—' : (Math.floor(x) + '時間' + (x % 1
 function md(dateStr) { const [, m, d] = dateStr.split('-').map(Number); return m + '/' + d; }
 function wd(dateStr) { return '日月火水木金土'[new Date(dateStr + 'T00:00:00').getDay()]; }
 const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14 21 3M15 3h6v6M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
-function openUrl(url) { window.open(url, '_blank', 'noopener'); }
+function openUrl(url) { if (url) window.open(url, '_blank', 'noopener'); }
 
 /* ───────── 状態 ───────── */
 const S = { home: LS.get('home', null), health: null, news: null, companies: null, x: null, tab: 'home', newsCat: 'すべて', fresh: {}, range: LS.get('range', 14) };
@@ -1116,7 +1116,7 @@ function companyCard(c, compact) {
     h('div', { class: 'reason' }, c.reason || ''),
     !compact && c.headline ? h('div', { class: 'muted', style: 'margin-top:6px' }, c.headline) : null,
     h('div', { class: 'row', style: 'margin-top:12px' }, sw, h('span', { style: 'font-size:13px;font-weight:700' }, '深掘りする'), h('span', { class: 'spacer' }),
-      h('button', { class: 'btn sm', onclick: () => openUrl(c.url) }, 'Notion')));
+      c.url ? h('button', { class: 'btn sm', onclick: () => openUrl(c.url) }, '記事') : null));
 }
 
 /* ───────── 記録（グラフ） ───────── */
@@ -1294,7 +1294,7 @@ function renderCompanies() {
       (c.tags || []).length ? h('div', { class: 'tags' }, ...c.tags.map(t => h('span', { class: 'tag' }, t))) : null,
       h('div', { class: 'reason' }, c.reason || ''),
       h('div', { class: 'row', style: 'margin-top:12px' }, h('span', { class: 'spacer' }),
-        h('button', { class: 'btn sm', onclick: () => openUrl(c.url) }, 'Notion'),
+        c.url ? h('button', { class: 'btn sm', onclick: () => openUrl(c.url) }, '記事') : null,
         h('button', { class: 'btn sm primary', onclick: () => openDoc(c) }, '読む'))))
       : [h('div', { class: 'card empty' }, 'まだ深掘りした企業はありません。候補の「深掘りする」をオンにして Claude Code で /research')]));
     return;
@@ -1570,7 +1570,7 @@ async function renderResume() {
     catch (e) { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = r.text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('全文をコピーしました'); }
   } }, '全文をコピー');
   body.replaceChildren(
-    h('div', { class: 'row', style: 'margin-bottom:12px' }, copy, h('button', { class: 'btn', onclick: () => openUrl(r.url) }, 'Notionで開く')),
+    h('div', { class: 'row', style: 'margin-bottom:12px' }, copy, r.url ? h('button', { class: 'btn', onclick: () => openUrl(r.url) }, '元を開く') : null),
     h('p', { class: 'lead' }, '最新化は Claude Code で /career（キャリアログの未反映分を読み込んで書き直します）'),
     h('div', { class: 'card resume' }, ...blocksToNodes(r.blocks)));
 }
@@ -1767,7 +1767,7 @@ function renderNotes() {
       h('div', { class: 'tags' }, d.status ? h('span', { class: 'tag' }, d.status) : null, d.created ? h('span', { class: 'tag' }, md(d.created)) : null),
       d.reader ? h('div', { class: 'reason' }, '読者：' + d.reader) : null,
       h('div', { class: 'row', style: 'margin-top:12px' }, sw, h('span', { style: 'font-size:13px;font-weight:700' }, '匿名化チェック済み'), h('span', { class: 'spacer' }),
-        h('button', { class: 'btn sm', onclick: () => openUrl(d.url) }, 'Notion'),
+        d.url ? h('button', { class: 'btn sm', onclick: () => openUrl(d.url) }, 'Notion') : null,
         h('button', { class: 'btn sm primary', onclick: () => openDoc({ id: d.id, name: d.title, url: d.url }) }, '読む')));
   }) : [h('div', { class: 'card' }, h('div', { class: 'empty' }, n.error ? '読み込めませんでした' : '下書きはありません。Claude Code で「/note」と頼むと作ります。'))]));
 }
@@ -1980,7 +1980,7 @@ function renderHomeMag(it) {
 function renderMag() {
   const d = S.mag;
   const f = S.magF || LS.get('magF', 'すべて');
-  const filters = ['すべて', '未読', 'お気に入り', ...Object.keys(MAG_SHORT)];
+  const filters = ['すべて', '未読', '興味あり', ...Object.keys(MAG_SHORT)];
   $('magCats').replaceChildren(...filters.map(x => h('button', { class: 'chip' + (x === f ? ' on' : ''), onclick: () => { S.magF = x; LS.set('magF', x); renderMag(); } }, MAG_SHORT[x] || x)));
   const sel = $('magGenre');
   if (!sel.options.length) sel.replaceChildren(h('option', { value: '' }, 'ジャンルおまかせ'), ...Object.keys(MAG_SHORT).map(g => h('option', { value: g }, g)));
@@ -1989,7 +1989,7 @@ function renderMag() {
   $('magTop').replaceChildren(...(top ? [h('button', { class: 'mag-hero', onclick: () => openMag(top) },
     h('div', { class: 'mh-k' }, '今日の1本・' + magMin(top) + '分'), h('div', { class: 'mh-t' }, top.title),
     h('div', { class: 'mh-g' }, top.genre))] : []));
-  const list = (d.items || []).filter(it => f === 'すべて' || (f === '未読' ? !it.read : f === 'お気に入り' ? it.fav : it.genre === f));
+  const list = (d.items || []).filter(it => f === 'すべて' || (f === '未読' ? !it.read : f === '興味あり' ? it.fav : it.genre === f));
   $('magList').replaceChildren(...(list.length ? list.map(it => h('button', { class: 'mag-row' + (it.read ? ' read' : ''), onclick: () => openMag(it) }, magMeta(it), h('div', { class: 'lt' }, it.title)))
     : [h('div', { class: 'empty' }, f === 'すべて' ? 'まだありません。下の「書く」で作れます（30秒ほど）' : '該当する記事はありません')]));
 }
@@ -2028,13 +2028,21 @@ function openMag(it) {
       try { await api('magMark', { id: it.id, read: v }); magUpdate(it, { read: v }); readB.textContent = v ? '✓ 既読' : '既読にする'; readB.className = 'btn ' + (v ? '' : 'primary'); toast(v ? '既読にしました' : '未読に戻しました'); }
       catch (e) { toast('記録できませんでした'); } finally { readB.disabled = false; }
     } }, it.read ? '✓ 既読' : '既読にする');
-    const favB = h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
-      const v = !it.fav; favB.disabled = true;
-      try { await api('magMark', { id: it.id, fav: v }); magUpdate(it, { fav: v }); favB.textContent = v ? '★ お気に入り' : '☆ お気に入り'; }
-      catch (e) { toast('記録できませんでした'); } finally { favB.disabled = false; }
-    } }, it.fav ? '★ お気に入り' : '☆ お気に入り');
+    const fb = (label, val) => {
+      const btn = h('button', { class: 'btn' + (it.feedback === val ? ' primary' : ''), style: 'flex:1', onclick: async () => {
+        const v = it.feedback === val ? '' : val; btn.disabled = true;
+        try {
+          await api('magMark', { id: it.id, feedback: v }); magUpdate(it, { feedback: v, fav: v === '興味あり' });
+          [likeB, noB].forEach(x => x.classList.toggle('primary', x === btn && !!v));
+          toast(v ? '「' + v + '」を記録しました（次の記事選びに使います）' : '取り消しました');
+        } catch (e) { toast('記録できませんでした'); } finally { btn.disabled = false; }
+      } }, label);
+      return btn;
+    };
+    const likeB = fb('👍 興味あり', '興味あり'), noB = fb('興味なし', '興味なし');
     return [body, quiz.length ? h('div', { class: 'mag' }, h('h2', null, '確認ミニテスト')) : null, ...quiz,
-      h('div', { class: 'row', style: 'gap:8px;margin:22px 0 10px' }, readB, favB)].filter(Boolean);
+      h('div', { class: 'row', style: 'gap:8px;margin:22px 0 8px' }, readB),
+      h('div', { class: 'row', style: 'gap:8px;margin:0 0 10px' }, likeB, noB)].filter(Boolean);
   });
 }
 
